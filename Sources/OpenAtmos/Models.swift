@@ -201,7 +201,7 @@ final class AppModel {
             } catch {
                 result = nil
             }
-            finishConversion(result, output: output, job: job)
+            await finishConversion(result, output: output, job: job, profile: profile, sourceDuration: duration)
         }
     }
 
@@ -222,7 +222,10 @@ final class AppModel {
         conversionStatus = "Converting… " + parts.joined(separator: " · ")
     }
 
-    private func finishConversion(_ result: TranscodeResult?, output: URL, job: Job) {
+    private func finishConversion(
+        _ result: TranscodeResult?, output: URL, job: Job,
+        profile: TargetProfile, sourceDuration: Double?
+    ) async {
         isConverting = false
         process = nil
         conversionTask = nil
@@ -231,12 +234,26 @@ final class AppModel {
         }
         conversionStartedAt = nil
 
-        if let result, !result.cancelled, result.exitCode == 0,
-           FileManager.default.fileExists(atPath: output.path) {
-            conversionProgress = 1
-            job.progress = 1
-            job.state = .completed
-            conversionStatus = "Done: \(output.lastPathComponent)"
+        if let result, !result.cancelled, result.exitCode == 0 {
+            // FFmpeg can exit 0 after writing a truncated or unreadable file:
+            // read it back before calling it done.
+            let facts = await outputFacts(output)
+            let problems = OutputCheck.problems(
+                profile: profile, output: facts, sourceDuration: sourceDuration
+            )
+            if problems.isEmpty {
+                conversionProgress = 1
+                job.progress = 1
+                job.state = .completed
+                conversionStatus = "Done: \(output.lastPathComponent)"
+                try? container.mainContext.save()
+                return
+            }
+            try? FileManager.default.removeItem(at: output)
+            job.state = .failed
+            job.errorMessage = problems.joined(separator: " ")
+            conversionStatus = "Failed."
+            conversionError = job.errorMessage
             try? container.mainContext.save()
             return
         }
@@ -255,5 +272,23 @@ final class AppModel {
             conversionError = job.errorMessage
         }
         try? container.mainContext.save()
+    }
+
+    /// Reads a finished output back, off the main actor.
+    private func outputFacts(_ output: URL) async -> OutputFacts {
+        let path = output.path
+        let exists = FileManager.default.fileExists(atPath: path)
+        let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int) ?? 0
+        var summary: MediaSummary?
+        if exists, size > 0 {
+            summary = try? await Task.detached { try MediaProbe.analyze(output) }.value
+        }
+        return OutputFacts(
+            exists: exists,
+            size: size,
+            hasVideo: summary?.video != nil,
+            hasAudio: summary?.audio != nil,
+            duration: summary?.duration
+        )
     }
 }

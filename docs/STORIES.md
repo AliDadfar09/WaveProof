@@ -77,7 +77,7 @@ Acceptance:
 - [unit] An Output with no audio stream for an audio Format is marked failed, not done.
 - [unit] An Output shorter than the Source by more than 10% is marked truncated.
 - [self] A failed Output is deleted, never left next to the Source.
-Status: todo
+Status: done
 
 ### S-008 Keep history after restart
 As the user, I quit and relaunch and my Queue is still there.
@@ -85,7 +85,7 @@ Screens: queue
 Acceptance:
 - [self] After relaunch the Queue lists earlier Jobs with the same states.
 - [unit] The database lives in Application Support, never in the project folder.
-Status: todo
+Status: done
 
 ## M2 Organize
 
