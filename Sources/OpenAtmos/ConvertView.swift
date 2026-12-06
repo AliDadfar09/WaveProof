@@ -294,6 +294,12 @@ struct OutputSection: View {
                     }
                 }
 
+                if let problem = compatibilityProblem {
+                    Label(problem, systemImage: "xmark.octagon")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+
                 Text(profile.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -314,7 +320,10 @@ struct OutputSection: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(model.isConverting || model.selectedProfile == nil || model.sources.isEmpty)
+                .disabled(
+                    model.isConverting || model.selectedProfile == nil
+                        || model.sources.isEmpty || compatibilityProblem != nil
+                )
                 .confirmationDialog(
                     "Downmix to \(plan?.channels ?? 0) channels?",
                     isPresented: $confirmingDownmix
@@ -382,5 +391,17 @@ struct OutputSection: View {
     private var plan: TranscodePlan? {
         guard let profile = model.selectedProfile else { return nil }
         return Transcode.plan(profile: profile, settings: model.settings, facts: facts)
+    }
+
+    /// Why this source cannot feed the chosen format, if it cannot.
+    private var compatibilityProblem: String? {
+        guard let profile = model.selectedProfile else { return nil }
+        if profile.isVideo && source.video == nil {
+            return "This source has no video stream. Choose an audio format."
+        }
+        if profile.audioCodec != nil && source.audio == nil {
+            return "This source has no audio stream to convert."
+        }
+        return nil
     }
 }

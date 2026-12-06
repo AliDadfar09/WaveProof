@@ -97,6 +97,17 @@ struct GeneralSettings: View {
         Section("Jobs") {
             Toggle("Ask before deleting jobs", isOn: $confirmDelete)
         }
+        Section("About") {
+            LabeledContent("Version", value: version)
+            Text(
+                "Dolby, Dolby Digital, Dolby Digital Plus, Dolby TrueHD and Dolby Atmos "
+                    + "are trademarks of Dolby Laboratories. This app does not bundle or "
+                    + "bypass Dolby encoders. TrueHD encoding via FFmpeg is experimental "
+                    + "and not Dolby-certified."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
         .fileImporter(
             isPresented: $choosingFolder,
             allowedContentTypes: [.folder],
@@ -112,5 +123,9 @@ struct GeneralSettings: View {
     private func check() {
         let path = ffmpegPath.isEmpty ? (FFmpeg.ffmpegPath ?? "") : ffmpegPath
         status = path.isEmpty ? "✗ FFmpeg was not found" : FFmpeg.summary(at: path)
+    }
+
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 }

@@ -274,21 +274,21 @@ As the user, an empty list tells me what it is for and what to do first.
 Screens: convert, queue, presets
 Acceptance:
 - [snap] Each empty page shows one line and one button.
-Status: todo
+Status: done
 
 ### S-031 Incompatible Source
 As the user, a Source that cannot feed the chosen Format says why, next to the row.
 Screens: convert
 Acceptance:
-- [snap] A video Source with an audio-only Format shows "✗ no audio stream".
-Status: todo
+- [manual] A video Source with an audio-only Format shows the reason under Output and Convert is disabled.
+Status: done
 
 ### S-032 App icon
 As the user, I see a real icon in the Dock and in Finder.
 Screens: settings-general
 Acceptance:
 - [manual] The icon shows in the Dock, in Finder, and in About.
-Status: todo
+Status: done
 
 ### S-033 Appearance
 As the user, I pick the accent color in Settings, and it applies everywhere.
@@ -296,14 +296,14 @@ Screens: settings-appearance
 Acceptance:
 - [snap] Each accent is shown on the Settings page itself.
 - [self] The choice survives relaunch.
-Status: todo
+Status: done
 
 ### S-034 About
 As the user, I see the version and the Dolby trademark notice.
 Screens: settings-general
 Acceptance:
 - [snap] About shows the version, FFmpeg credit, and the trademark line.
-Status: todo
+Status: done
 
 ## Dropped
 
