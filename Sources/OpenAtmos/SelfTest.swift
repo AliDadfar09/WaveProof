@@ -39,6 +39,12 @@ enum SelfTest {
                 check("deleting the job removes it", jobs().count == before)
             }
             check("titles are cleaned", JobTitle.clean("  Buy   milk ") == "Buy milk")
+            check(
+                "media extensions are recognized",
+                MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.mkv"))
+                    && !MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.txt"))
+            )
+            check("durations are formatted", MediaDisplay.duration(75) == "1:15")
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)

@@ -9,10 +9,18 @@ struct ContentView: View {
         NavigationSplitView {
             sidebar
         } content: {
-            JobList(page: model.sidebar ?? .convert)
-                .navigationSplitViewColumnWidth(min: 260, ideal: 320)
+            Group {
+                switch model.sidebar ?? .convert {
+                case .convert: ConvertList()
+                case .queue, .presets: JobList(page: model.sidebar ?? .queue)
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 260, ideal: 320)
         } detail: {
-            JobDetail()
+            switch model.sidebar ?? .convert {
+            case .convert: SourceDetail()
+            case .queue, .presets: JobDetail()
+            }
         }
         .task {
             SeedData.insertIfRequested(into: model)
