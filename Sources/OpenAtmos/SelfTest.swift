@@ -127,6 +127,16 @@ enum SelfTest {
             "the conversion is recorded in the Queue",
             recorded.contains { $0.state == .completed && $0.outputPath != nil }
         )
+
+        // Reopen the store from disk: history must survive a relaunch.
+        if let fresh = try? ModelContainer(
+            for: Job.self, configurations: ModelConfiguration(url: Store.url)
+        ) {
+            let persisted = (try? fresh.mainContext.fetch(FetchDescriptor<Job>())) ?? []
+            check("history survives a fresh container", persisted.contains { $0.state == .completed })
+        } else {
+            check("history survives a fresh container", false, "could not reopen the store")
+        }
     }
 
     private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
