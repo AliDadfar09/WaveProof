@@ -8,7 +8,7 @@ SwiftData database and no server.
 - `Sources/OpenAtmos/` the app. `App.swift` has the window, menus, and the database location.
 - `Sources/OpenAtmosKit/` rules and data logic with no SwiftUI. Tests in `Tests/OpenAtmosKitTests/`.
 - `Package.swift` a Swift package. There is no Xcode project.
-- `build.sh` builds, signs, and installs `~/Applications/OpenAtmos.app`.
+- `build.sh` builds, signs, and installs `~/Applications/OpenAtmos.app`. `tools/make_dmg.sh` writes `dist/OpenAtmos.dmg` for distribution.
 - `Icon/AppIcon.icon` the app icon, an Icon Composer file (JSON plus SVG layers). `build.sh` compiles it with `tools/make_icon.sh`; `tools/icon_review.sh` renders every look into one PNG.
 - `docs/` the brief, the screen index, and the user stories, when they exist.
 
