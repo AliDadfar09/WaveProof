@@ -114,7 +114,7 @@ Screens: queue
 Acceptance:
 - [unit] A failed Job returns to queued and runs again with the same Format.
 - [self] Missing Sources are reported instead of retried.
-Status: todo
+Status: done
 
 ### S-012 Convert Again
 As the user, I send a finished Job back to the Convert page with its Source and Format.
@@ -122,7 +122,7 @@ Screens: queue, convert
 Acceptance:
 - [self] The Convert page shows the Source and the same Format selected.
 - [unit] A missing Source shows "Source missing" and nothing is added.
-Status: todo
+Status: done
 
 ### S-013 Save a Preset
 As the user, I save the current Format and settings under a name.

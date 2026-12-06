@@ -49,6 +49,7 @@ enum SeedData {
             job.errorMessage = sample.error
             if let profile = Profiles.byID(sample.codec) {
                 let stem = URL(fileURLWithPath: sample.title).deletingPathExtension().lastPathComponent
+                job.sourcePath = "/Users/Shared/\(sample.title)"
                 job.outputPath = "/Users/Shared/\(stem).\(profile.fileExtension)"
             }
             job.createdAt = Date.now.addingTimeInterval(Double(-index) * 3_600)

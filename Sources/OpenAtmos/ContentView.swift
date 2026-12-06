@@ -1,3 +1,4 @@
+import AppKit
 import OpenAtmosKit
 import SwiftData
 import SwiftUI
@@ -53,6 +54,13 @@ struct JobList: View {
             JobRow(job: job)
                 .tag(job.id)
                 .contextMenu {
+                    if job.state == .failed {
+                        Button("Retry Failed") { model.retry(job) }
+                    }
+                    Button("Convert Again") { model.convertAgain(job) }
+                    Button("Show in Finder") { reveal(job) }
+                        .disabled(job.outputPath == nil)
+                    Divider()
                     Button("Delete", role: .destructive) { context.delete(job) }
                 }
         }
@@ -66,6 +74,41 @@ struct JobList: View {
             }
         }
         .navigationTitle(page.title)
+        .toolbar {
+            ToolbarItemGroup {
+                Button("Retry Failed", systemImage: "arrow.clockwise") {
+                    if let job = selectedJob { model.retry(job) }
+                }
+                .disabled(selectedJob?.state != .failed)
+                .help("Run the selected failed job again")
+
+                Button("Convert Again", systemImage: "arrow.uturn.backward") {
+                    if let job = selectedJob { model.convertAgain(job) }
+                }
+                .disabled(selectedJob == nil)
+                .help("Send the selected job's source back to Convert")
+
+                Button("Show in Finder", systemImage: "folder") {
+                    if let job = selectedJob { reveal(job) }
+                }
+                .disabled(selectedJob?.outputPath == nil)
+                .help("Show the output file in Finder")
+            }
+        }
+    }
+
+    private var selectedJob: Job? {
+        jobs.first { $0.id == model.selection }
+    }
+
+    private func reveal(_ job: Job) {
+        guard let output = job.outputPath else { return }
+        let url = URL(fileURLWithPath: output)
+        if FileManager.default.fileExists(atPath: output) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } else if FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) {
+            NSWorkspace.shared.open(url.deletingLastPathComponent())
+        }
     }
 }
 
