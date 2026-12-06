@@ -14,7 +14,18 @@ import SwiftUI
 @main
 struct OpenAtmosApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel(container: Store.makeContainer())
+    @State private var model: AppModel
+
+    init() {
+        // The binary is also a CLI and an MCP server: answer before any
+        // window or database connection is created.
+        if CLI.wantsToRun {
+            CLI.run()
+            exit(0)
+        }
+        BridgeServer.install()
+        _model = State(initialValue: AppModel(container: Store.makeContainer()))
+    }
 
     var body: some Scene {
         Window("OpenAtmos", id: "main") {
