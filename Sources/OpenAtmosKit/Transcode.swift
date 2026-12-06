@@ -213,13 +213,36 @@ public struct SourceFacts: Hashable, Sendable {
     public var hasAudio: Bool
     public var hasSubtitles: Bool
     public var audioChannels: Int?
+    public var audioSampleRate: Int?
+    public var hasAtmos: Bool
 
-    public init(hasVideo: Bool, hasAudio: Bool, hasSubtitles: Bool = false, audioChannels: Int? = nil) {
+    public init(
+        hasVideo: Bool,
+        hasAudio: Bool,
+        hasSubtitles: Bool = false,
+        audioChannels: Int? = nil,
+        audioSampleRate: Int? = nil,
+        hasAtmos: Bool = false
+    ) {
         self.hasVideo = hasVideo
         self.hasAudio = hasAudio
         self.hasSubtitles = hasSubtitles
         self.audioChannels = audioChannels
+        self.audioSampleRate = audioSampleRate
+        self.hasAtmos = hasAtmos
     }
+}
+
+/// What a conversion will change about the audio, worked out before it runs.
+/// Every transformation here is disclosed; none happens silently.
+public struct TranscodePlan: Hashable, Sendable {
+    public var channels: Int?
+    public var sampleRate: Int?
+    /// Human lines like "Downmix 8 → 6 channels".
+    public var requiredTransforms: [String]
+    public var warnings: [String]
+    /// True when the source has more channels than the format takes.
+    public var needsDownmixConfirmation: Bool
 }
 
 public enum TranscodeError: LocalizedError, Equatable {
@@ -280,6 +303,56 @@ public enum Transcode {
             bitrate = min(current, maximum)
         }
         return bitrate
+    }
+
+    /// The highest sample rate a codec accepts, when it is limited.
+    static func maxSampleRate(for codec: String?) -> Int? {
+        switch codec {
+        case "ac3", "eac3": 48_000
+        case "truehd": 192_000
+        default: nil
+        }
+    }
+
+    /// Works out the channel count, sample rate, and every disclosed change.
+    public static func plan(
+        profile: TargetProfile,
+        settings: TranscodeSettings,
+        facts: SourceFacts
+    ) -> TranscodePlan {
+        var transforms: [String] = []
+        var warnings: [String] = []
+        var needsDownmix = false
+
+        let channels = targetChannels(
+            profile: profile, settings: settings, sourceChannels: facts.audioChannels
+        )
+        if let channels, let source = facts.audioChannels, channels < source {
+            transforms.append("Downmix \(source) → \(channels) channels")
+            needsDownmix = true
+        }
+
+        var sampleRate = facts.audioSampleRate
+        if let source = facts.audioSampleRate,
+           let maximum = maxSampleRate(for: profile.audioCodec), source > maximum {
+            sampleRate = maximum
+            transforms.append("Resample \(source / 1000) kHz → \(maximum / 1000) kHz")
+        }
+
+        if facts.hasAtmos, profile.audioCodec != nil, profile.audioCodec != "copy" {
+            warnings.append("Atmos will be lost: \(profile.label) re-encodes the audio.")
+        }
+        if profile.audioCodec == "truehd" {
+            warnings.append("TrueHD encoding is experimental and not Dolby-certified.")
+        }
+
+        return TranscodePlan(
+            channels: channels,
+            sampleRate: sampleRate,
+            requiredTransforms: transforms,
+            warnings: warnings,
+            needsDownmixConfirmation: needsDownmix
+        )
     }
 
     /// A short human summary of a format plus settings, for preset rows.
@@ -357,14 +430,18 @@ public enum Transcode {
         }
 
         // Audio.
+        let plan = plan(profile: profile, settings: settings, facts: facts)
         if let codec = profile.audioCodec {
             if codec == "copy" {
                 cmd += ["-c:a", "copy"]
             } else {
                 cmd += ["-c:a", codec]
-                if let channels = targetChannels(profile: profile, settings: settings,
-                                                 sourceChannels: facts.audioChannels) {
+                if let channels = plan.channels {
                     cmd += ["-ac", "\(channels)"]
+                }
+                // Only when the codec cannot take the source rate (Dolby caps).
+                if let rate = plan.sampleRate, rate != facts.audioSampleRate {
+                    cmd += ["-ar", "\(rate)"]
                 }
                 if let bitrate = audioBitrate(profile: profile, settings: settings), !profile.isLossless {
                     cmd += ["-b:a", "\(bitrate)"]

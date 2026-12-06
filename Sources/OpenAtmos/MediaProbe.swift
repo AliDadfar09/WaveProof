@@ -30,13 +30,15 @@ nonisolated struct MediaStream: Decodable, Hashable, Sendable {
     let colorTransfer: String?
     let sampleRate: String?
     let avgFrameRate: String?
+    /// "Dolby Digital Plus + Dolby Atmos" and the like, for Atmos detection.
+    var profile: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case codecType = "codec_type"
         case codecName = "codec_name"
         case channels
         case channelLayout = "channel_layout"
-        case width, height
+        case width, height, profile
         case pixFmt = "pix_fmt"
         case colorTransfer = "color_transfer"
         case sampleRate = "sample_rate"
@@ -71,6 +73,11 @@ nonisolated struct MediaSummary: Identifiable, Hashable, Sendable {
     var id: String { url.path }
     var video: MediaStream? { streams.first { $0.codecType == "video" } }
     var audio: MediaStream? { streams.first { $0.codecType == "audio" } }
+    var audioSampleRate: Int? { audio?.sampleRate.flatMap(Int.init) }
+    /// True when any stream reports an Atmos profile.
+    var hasAtmos: Bool {
+        streams.contains { ($0.profile ?? "").lowercased().contains("atmos") }
+    }
 
     var isHDR: Bool {
         guard let transfer = video?.colorTransfer?.lowercased() else { return false }
@@ -107,7 +114,7 @@ nonisolated enum MediaProbe {
         process.arguments = [
             "-v", "error",
             "-show_entries",
-            "stream=codec_type,codec_name,channels,channel_layout,width,height,pix_fmt,color_transfer,sample_rate,avg_frame_rate",
+            "stream=codec_type,codec_name,profile,channels,channel_layout,width,height,pix_fmt,color_transfer,sample_rate,avg_frame_rate",
             "-show_entries", "format=duration,size,format_name",
             "-of", "json", url.path,
         ]
