@@ -13,6 +13,7 @@ final class Job {
     // Conversion record. Stored as plain values for lightweight migration.
     var stateRaw: String = JobState.queued.rawValue
     var progress: Double = 0
+    var sourcePath: String?
     var outputPath: String?
     var durationSeconds: Double?
     /// The TargetProfile id, for example "mp4-h264".
@@ -141,8 +142,8 @@ final class AppModel {
 
     /// Converts every source in the list (or just `list`), one at a time.
     /// Each item gets its own Job; one failure does not stop the batch.
-    func convert(_ list: [MediaSummary]? = nil) {
-        guard !isConverting, let profile = selectedProfile else { return }
+    func convert(_ list: [MediaSummary]? = nil, profile chosenProfile: TargetProfile? = nil) {
+        guard !isConverting, let profile = chosenProfile ?? selectedProfile else { return }
         let batch = list ?? sources
         guard !batch.isEmpty else { return }
         guard let ffmpeg = FFmpeg.ffmpegPath else {
@@ -229,6 +230,7 @@ final class AppModel {
         // Record the job before FFmpeg starts, so the Queue shows it running.
         let job = Job(title: source.url.lastPathComponent)
         job.codec = profile.id
+        job.sourcePath = source.url.path
         job.outputPath = output.path
         job.state = .running
         currentJob = job
@@ -325,10 +327,57 @@ final class AppModel {
     private func recordFailure(_ source: MediaSummary, message: String, profile: TargetProfile) {
         let job = Job(title: source.url.lastPathComponent)
         job.codec = profile.id
+        job.sourcePath = source.url.path
         job.state = .failed
         job.errorMessage = message
         container.mainContext.insert(job)
         try? container.mainContext.save()
+    }
+
+    // MARK: - Queue actions
+
+    /// Runs a failed Job again with the same format.
+    func retry(_ job: Job) {
+        guard !isConverting else { return }
+        guard let path = job.sourcePath, FileManager.default.fileExists(atPath: path),
+              let profile = job.codec.flatMap(Profiles.byID) else {
+            conversionError = "The source file for this job is gone."
+            return
+        }
+        let url = URL(fileURLWithPath: path)
+        Task {
+            guard let summary = try? await Task.detached { try MediaProbe.analyze(url) }.value else {
+                conversionError = "Could not read \(url.lastPathComponent)."
+                return
+            }
+            convert([summary], profile: profile)
+        }
+    }
+
+    /// Sends a Job's source back to the Convert page with its format.
+    func convertAgain(_ job: Job) {
+        guard let path = job.sourcePath else { return }
+        let url = URL(fileURLWithPath: path)
+        guard FileManager.default.fileExists(atPath: path) else {
+            conversionError = "The source file for this job is gone."
+            return
+        }
+        if let codec = job.codec { selectedProfileID = codec }
+        sidebar = .convert
+        if let existing = sources.first(where: { $0.url.path == path }) {
+            selectedSource = existing.id
+            return
+        }
+        Task {
+            guard let summary = try? await Task.detached { try MediaProbe.analyze(url) }.value else {
+                conversionError = "Could not read \(url.lastPathComponent)."
+                return
+            }
+            if !sources.contains(where: { $0.id == summary.id }) {
+                sources.append(summary)
+            }
+            selectedSource = summary.id
+        }
     }
 
     /// Reads a finished output back, off the main actor.

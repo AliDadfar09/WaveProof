@@ -42,6 +42,16 @@ enum SelfTest {
                     && !MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.txt"))
             )
             check("durations are formatted", MediaDisplay.duration(75) == "1:15")
+
+            // Convert Again refuses a source that no longer exists.
+            let ghost = Job(title: "ghost.wav")
+            ghost.sourcePath = "/tmp/OpenAtmos-missing-\(UUID().uuidString).wav"
+            context.insert(ghost)
+            model.convertAgain(ghost)
+            check("a missing source is reported, not reopened", model.conversionError != nil)
+            model.conversionError = nil
+            context.delete(ghost)
+
             checkOutputFolderPersistence(model)
             await checkRealConversion(model: model)
 
@@ -136,6 +146,7 @@ enum SelfTest {
             "failed \(model.batchFailed), done \(model.batchDone)"
         )
         let recorded = (try? model.container.mainContext.fetch(FetchDescriptor<Job>())) ?? []
+        check("jobs remember their source", recorded.contains { $0.sourcePath != nil })
         check(
             "the conversion is recorded in the Queue",
             recorded.contains { $0.state == .completed && $0.outputPath != nil }
