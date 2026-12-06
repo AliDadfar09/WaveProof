@@ -3,10 +3,9 @@ import SwiftData
 import OpenAtmosKit
 
 @Model
-final class Item {
+final class Job {
     var title: String
     var notes: String = ""
-    var isStarred: Bool = false
     var createdAt: Date = Date.now
     /// A stable id for links, sync, and the agent CLI.
     var uuid: UUID = UUID()
@@ -17,22 +16,24 @@ final class Item {
 }
 
 /// The sidebar pages. Snapshot mode walks through every case.
-enum SidebarItem: String, CaseIterable, Identifiable {
-    case all, starred
+enum SidebarPage: String, CaseIterable, Identifiable {
+    case convert, queue, presets
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .all: "All Items"
-        case .starred: "Starred"
+        case .convert: "Convert"
+        case .queue: "Queue"
+        case .presets: "Presets"
         }
     }
 
     var symbol: String {
         switch self {
-        case .all: "tray"
-        case .starred: "star"
+        case .convert: "arrow.triangle.2.circlepath"
+        case .queue: "list.bullet.rectangle"
+        case .presets: "square.stack.3d.up"
         }
     }
 }
@@ -41,7 +42,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 @Observable
 final class AppModel {
     let container: ModelContainer
-    var sidebar: SidebarItem? = .all
+    var sidebar: SidebarPage? = .convert
     var selection: PersistentIdentifier?
     /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
     var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {
@@ -52,10 +53,9 @@ final class AppModel {
         self.container = container
     }
 
-    func addItem(title: String = "") {
-        let item = Item(title: ItemTitle.clean(title))
-        if sidebar == .starred { item.isStarred = true }
-        container.mainContext.insert(item)
-        selection = item.id
+    func addJob(title: String = "") {
+        let job = Job(title: JobTitle.clean(title))
+        container.mainContext.insert(job)
+        selection = job.id
     }
 }
