@@ -54,6 +54,13 @@ enum SelfTest {
 
             checkOutputFolderPersistence(model)
 
+            // The log appends lines and reads back the tail.
+            let logFile = FileManager.default.temporaryDirectory
+                .appending(path: "selftest-\(UUID().uuidString).log")
+            Log.write("first line", to: logFile)
+            Log.write("second line", to: logFile)
+            check("the log records lines", Log.tail(10, at: logFile).contains("second line"))
+
             // Presets: saving twice replaces, applying loads, deleting removes.
             model.selectedProfileID = "mp3"
             model.savePreset(named: "Selftest preset")

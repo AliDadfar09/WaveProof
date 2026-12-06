@@ -243,21 +243,21 @@ As the user, I get a notification when a batch finishes while the app is in the 
 Screens: queue
 Acceptance:
 - [manual] With the app in the background, a notification says "3 converted" or "2 converted, 1 failed".
-Status: todo
+Status: done
 
 ### S-027 Keep the Mac awake
 As the user, a long batch does not stop because the Mac slept.
 Screens: convert
 Acceptance:
 - [manual] The display may sleep but the conversion continues.
-Status: todo
+Status: done
 
 ### S-028 Show the log
 As the user, I read the app log from the Help menu.
 Screens: settings-general
 Acceptance:
 - [snap] Show Log shows the last 200 lines with the path.
-Status: todo
+Status: done
 
 ### S-029 Settings: paths
 As the user, I set the FFmpeg and FFprobe paths and the default Output folder.
@@ -265,7 +265,7 @@ Screens: settings-general
 Acceptance:
 - [snap] The FFmpeg card shows the version and encoder count, or the error.
 - [self] Saved paths are used after relaunch.
-Status: todo
+Status: done
 
 ## M6 Polish
 

@@ -1,4 +1,5 @@
 import Foundation
+import OpenAtmosKit
 
 /// Finds FFmpeg's tools: an explicit path first, then common installs, then PATH.
 nonisolated enum FFmpeg {
@@ -6,6 +7,10 @@ nonisolated enum FFmpeg {
         var candidates: [String] = []
         if let explicit = ProcessInfo.processInfo.environment["\(name.uppercased())_PATH"] {
             candidates.append(explicit)
+        }
+        // A path chosen in Settings.
+        if let saved = UserDefaults.standard.string(forKey: "\(name).path"), !saved.isEmpty {
+            candidates.append(saved)
         }
         candidates += ["/opt/homebrew/bin/\(name)", "/usr/local/bin/\(name)", "/usr/bin/\(name)"]
         if let path = ProcessInfo.processInfo.environment["PATH"] {
@@ -16,6 +21,43 @@ nonisolated enum FFmpeg {
 
     static var ffmpegPath: String? { tool("ffmpeg") }
     static var ffprobePath: String? { tool("ffprobe") }
+
+    /// Runs the tool and returns its combined output, or nil when it cannot start.
+    static func run(_ path: String, _ arguments: [String]) -> String? {
+        guard FileManager.default.isExecutableFile(atPath: path) else { return nil }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+        } catch {
+            return nil
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(data: data, encoding: .utf8)
+    }
+
+    /// "✓ FFmpeg 9.1 · 198 encoders", or why it is not usable.
+    static func summary(at path: String) -> String {
+        guard FileManager.default.isExecutableFile(atPath: path) else {
+            return "✗ No FFmpeg at this path"
+        }
+        guard let versionText = run(path, ["-version"]) else {
+            return "✗ FFmpeg could not be started"
+        }
+        let first = versionText.split(separator: "\n").first.map(String.init) ?? ""
+        var version = "unknown"
+        let parts = first.split(separator: " ")
+        if let index = parts.firstIndex(of: "version"), index + 1 < parts.count {
+            version = String(parts[index + 1])
+        }
+        let encoders = run(path, ["-encoders"]).map { EncoderList.parse($0).count } ?? 0
+        return "✓ FFmpeg \(version) · \(encoders) encoders"
+    }
 }
 
 /// One stream as FFprobe reports it. Only the fields the app shows are decoded.
