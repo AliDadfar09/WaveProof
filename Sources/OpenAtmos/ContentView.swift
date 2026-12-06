@@ -76,11 +76,13 @@ struct JobList: View {
         }
         .overlay {
             if jobs.isEmpty {
-                ContentUnavailableView(
-                    "No Conversions Yet",
-                    systemImage: page.symbol,
-                    description: Text("Jobs you convert appear here.")
-                )
+                ContentUnavailableView {
+                    Label("No Conversions Yet", systemImage: page.symbol)
+                } description: {
+                    Text("Jobs you convert appear here.")
+                } actions: {
+                    Button("Open Convert") { model.goTo(.convert) }
+                }
             }
         }
         .navigationTitle(page.title)

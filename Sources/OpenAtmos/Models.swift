@@ -481,7 +481,7 @@ final class AppModel {
         }
         let url = URL(fileURLWithPath: path)
         Task {
-            guard let summary = try? await Task.detached { try MediaProbe.analyze(url) }.value else {
+            guard let summary = try? await (Task.detached { try MediaProbe.analyze(url) }).value else {
                 conversionError = "Could not read \(url.lastPathComponent)."
                 return
             }
@@ -504,7 +504,7 @@ final class AppModel {
             return
         }
         Task {
-            guard let summary = try? await Task.detached { try MediaProbe.analyze(url) }.value else {
+            guard let summary = try? await (Task.detached { try MediaProbe.analyze(url) }).value else {
                 conversionError = "Could not read \(url.lastPathComponent)."
                 return
             }
