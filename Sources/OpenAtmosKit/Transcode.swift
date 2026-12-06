@@ -126,7 +126,7 @@ public enum EncoderList {
 }
 
 /// Stereo, 5.1, or whatever the source has.
-public enum ChannelTarget: String, CaseIterable, Identifiable, Sendable {
+public enum ChannelTarget: String, CaseIterable, Identifiable, Sendable, Codable {
     case source, stereo, surround
 
     public var id: String { rawValue }
@@ -147,7 +147,7 @@ public enum ChannelTarget: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-public enum Speed: String, CaseIterable, Identifiable, Sendable {
+public enum Speed: String, CaseIterable, Identifiable, Sendable, Codable {
     case fast, balanced, best
 
     public var id: String { rawValue }
@@ -161,18 +161,36 @@ public enum Speed: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// What to do with the extra knobs. The defaults match the Convert page.
-public struct TranscodeSettings: Hashable, Sendable {
-    public var quality: Int = 60
+public struct TranscodeSettings: Hashable, Sendable, Codable {
+    public var quality: Int
     /// 0 means the profile's default.
-    public var audioBitrate: Int = 0
-    public var channels: ChannelTarget = .source
-    public var frameRate: String = "source"
-    public var speed: Speed = .balanced
-    public var keepSubtitles: Bool = true
-    public var keepMetadata: Bool = true
-    public var audioTracks: String = "first"
+    public var audioBitrate: Int
+    public var channels: ChannelTarget
+    public var frameRate: String
+    public var speed: Speed
+    public var keepSubtitles: Bool
+    public var keepMetadata: Bool
+    public var audioTracks: String
 
-    public init() {}
+    public init(
+        quality: Int = 60,
+        audioBitrate: Int = 0,
+        channels: ChannelTarget = .source,
+        frameRate: String = "source",
+        speed: Speed = .balanced,
+        keepSubtitles: Bool = true,
+        keepMetadata: Bool = true,
+        audioTracks: String = "first"
+    ) {
+        self.quality = quality
+        self.audioBitrate = audioBitrate
+        self.channels = channels
+        self.frameRate = frameRate
+        self.speed = speed
+        self.keepSubtitles = keepSubtitles
+        self.keepMetadata = keepMetadata
+        self.audioTracks = audioTracks
+    }
 }
 
 /// What to do when the output file already exists.
@@ -262,6 +280,28 @@ public enum Transcode {
             bitrate = min(current, maximum)
         }
         return bitrate
+    }
+
+    /// A short human summary of a format plus settings, for preset rows.
+    public static func describe(_ profile: TargetProfile, _ settings: TranscodeSettings) -> String {
+        var parts = [profile.label]
+        if profile.isVideo && !profile.isRemux {
+            if profile.usesQuality {
+                parts.append("CRF \(crf(quality: settings.quality))")
+            }
+            parts.append(settings.speed.title)
+        }
+        if profile.audioCodec != nil && profile.audioCodec != "copy" {
+            if let bitrate = audioBitrate(profile: profile, settings: settings), !profile.isLossless {
+                parts.append("\(bitrate / 1000) kbps")
+            } else {
+                parts.append("lossless")
+            }
+        }
+        if settings.channels != .source {
+            parts.append(settings.channels.title)
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// The complete FFmpeg argument array. Never a shell string.

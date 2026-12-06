@@ -130,7 +130,7 @@ Screens: convert, presets
 Acceptance:
 - [self] The Preset appears on the Presets page right away.
 - [unit] Saving with an existing name replaces that Preset.
-Status: todo
+Status: done
 
 ### S-014 Apply a Preset
 As the user, I pick a Preset and the Convert page is set up with it.
@@ -138,7 +138,7 @@ Screens: presets, convert
 Acceptance:
 - [snap] The Presets page shows built-in Presets with a "Built-in" badge and mine with "Saved".
 - [self] Applying a Preset selects its Format and settings on the Convert page.
-Status: todo
+Status: done
 
 ### S-015 Delete a Preset
 As the user, I delete one of my Presets after a confirmation.
@@ -146,7 +146,7 @@ Screens: presets
 Acceptance:
 - [unit] Delete asks first and only removes my Presets, never built-ins.
 - [self] The list updates and the Convert page no longer offers it.
-Status: todo
+Status: done
 
 ### S-016 Mirror folder structure
 As the user, I keep the relative folders of a batch under the Output folder.

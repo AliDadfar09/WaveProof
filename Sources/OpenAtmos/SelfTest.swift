@@ -53,6 +53,29 @@ enum SelfTest {
             context.delete(ghost)
 
             checkOutputFolderPersistence(model)
+
+            // Presets: saving twice replaces, applying loads, deleting removes.
+            model.selectedProfileID = "mp3"
+            model.savePreset(named: "Selftest preset")
+            model.settings.quality = 20
+            model.savePreset(named: "Selftest preset")
+            let savedPresets = (try? context.fetch(FetchDescriptor<Preset>())) ?? []
+            check(
+                "saving a preset twice keeps one",
+                savedPresets.filter { $0.name == "Selftest preset" }.count == 1,
+                savedPresets.map(\.name).joined(separator: ", ")
+            )
+            model.applyPreset(name: "Selftest preset", profileID: "flac", settings: TranscodeSettings())
+            check("applying a preset sets the Convert page", model.selectedProfileID == "flac")
+            if let preset = savedPresets.first(where: { $0.name == "Selftest preset" }) {
+                model.deletePreset(preset)
+                let remaining = (try? context.fetch(FetchDescriptor<Preset>())) ?? []
+                check(
+                    "deleting a preset removes it",
+                    !remaining.contains { $0.name == "Selftest preset" }
+                )
+            }
+
             await checkRealConversion(model: model)
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
@@ -155,7 +178,7 @@ enum SelfTest {
 
         // Reopen the store from disk: history must survive a relaunch.
         if let fresh = try? ModelContainer(
-            for: Job.self, configurations: ModelConfiguration(url: Store.url)
+            for: Job.self, Preset.self, configurations: ModelConfiguration(url: Store.url)
         ) {
             let persisted = (try? fresh.mainContext.fetch(FetchDescriptor<Job>())) ?? []
             check("history survives a fresh container", persisted.contains { $0.state == .completed })
