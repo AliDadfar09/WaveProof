@@ -1,4 +1,5 @@
 import AppKit
+import Security
 import SwiftData
 import SwiftUI
 
@@ -106,7 +107,31 @@ enum Store {
         return dir.appending(path: "OpenAtmos.store")
     }
 
+    /// True when this build is signed with a CloudKit iCloud entitlement.
+    /// Ad hoc builds are not, so sync stays off and the app is local-only.
+    static var cloudKitEntitled: Bool {
+        guard let task = SecTaskCreateFromSelf(nil),
+              let services = SecTaskCopyValueForEntitlement(
+                  task, "com.apple.developer.icloud-services" as CFString, nil
+              ) as? [String] else {
+            return false
+        }
+        return services.contains("CloudKit")
+    }
+
     static func makeContainer() -> ModelContainer {
+        // With the entitlement, SwiftData syncs through CloudKit. Without it
+        // (or offline, or signed out) the local store is used instead.
+        if cloudKitEntitled {
+            do {
+                return try ModelContainer(
+                    for: Job.self, Preset.self,
+                    configurations: ModelConfiguration(url: url, cloudKitDatabase: .automatic)
+                )
+            } catch {
+                Log.write("iCloud sync unavailable: \(error.localizedDescription)")
+            }
+        }
         do {
             return try ModelContainer(
                 for: Job.self, Preset.self,
