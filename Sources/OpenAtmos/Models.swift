@@ -44,6 +44,11 @@ final class AppModel {
     let container: ModelContainer
     var sidebar: SidebarPage? = .convert
     var selection: PersistentIdentifier?
+    /// Media added on the Convert page, analyzed but not converted yet.
+    var sources: [MediaSummary] = []
+    var selectedSource: MediaSummary.ID?
+    /// Files that could not be read, shown once in an alert.
+    var probeFailures: [String] = []
     /// Settings reopens on the last tab. Test and snapshot runs leave it alone.
     var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {
         didSet { if !Store.isOverridden { UserDefaults.standard.set(settingsTab.rawValue, forKey: "settings.tab") } }
@@ -57,5 +62,29 @@ final class AppModel {
         let job = Job(title: JobTitle.clean(title))
         container.mainContext.insert(job)
         selection = job.id
+    }
+
+    /// Expands a drop into media files, probes each one, and appends the
+    /// readable ones. Duplicates are skipped. Probing runs off the main actor.
+    func addSources(_ urls: [URL]) {
+        let existing = Set(sources.map(\.id))
+        let candidates = MediaFiles.expand(urls).filter { !existing.contains($0.path) }
+        guard !candidates.isEmpty else { return }
+
+        Task {
+            var added: [MediaSummary] = []
+            var failures: [String] = []
+            for url in candidates {
+                do {
+                    let summary = try await Task.detached { try MediaProbe.analyze(url) }.value
+                    added.append(summary)
+                } catch {
+                    failures.append("\(url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+            sources.append(contentsOf: added)
+            if selectedSource == nil { selectedSource = added.first?.id }
+            if !failures.isEmpty { probeFailures = failures }
+        }
     }
 }

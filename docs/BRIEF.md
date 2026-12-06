@@ -38,6 +38,14 @@ None. Own look: Studio Graphite.
 
 Own parts, Studio Graphite: near-black surfaces, hairline borders, one amber VU-meter signal color for work in progress, tabular numbers for time and size, native Liquid Glass where it helps. *(decided by the agent, from the existing app's design pass)*
 
+## Design plan
+
+- Archetype: sidebar window (NavigationSplitView) plus the Settings window.
+- Information architecture: Convert, Queue, Presets in the sidebar; Settings tabs General and Appearance. Two levels at most.
+- Command map: ⌘O Add Media, ⌘N New Job, ⌘1–⌘4 pages, ⌘, Settings, ⌘Q Quit, Help > Show Log and Reveal Log in Finder.
+- Empty states: each page shows one line and its first action ("Add Files…", "No conversions yet").
+- Feeling: precise and quick, like a studio instrument. Motion is short fades, never bounce. Amber marks work in progress, green done, red failed, always with an icon or a word.
+
 ## Not in version one
 
 - Dolby Media Encoder and Dolby Encoding Engine automation (licensed, external, not automatable on this Mac). Show manual guidance instead.

@@ -31,5 +31,50 @@ enum SeedData {
             context.insert(job)
         }
         try? context.save()
+
+        // Sample Sources so the Convert page shows real rows. Every one is
+        // something a person can add themselves.
+        if model.sources.isEmpty {
+            model.sources = [
+                MediaSummary(
+                    url: URL(fileURLWithPath: "/Users/Shared/Inception (2010) 1080p.mkv"),
+                    duration: 8880,
+                    size: 12_400_000_000,
+                    streams: [
+                        MediaStream(codecType: "video", codecName: "h264", channels: nil,
+                                    channelLayout: nil, width: 1920, height: 1080,
+                                    pixFmt: "yuv420p", colorTransfer: "bt709",
+                                    sampleRate: nil, avgFrameRate: "24000/1001"),
+                        MediaStream(codecType: "audio", codecName: "ac3", channels: 6,
+                                    channelLayout: "5.1(side)", width: nil, height: nil,
+                                    pixFmt: nil, colorTransfer: nil,
+                                    sampleRate: "48000", avgFrameRate: nil),
+                    ]
+                ),
+                MediaSummary(
+                    url: URL(fileURLWithPath: "/Users/Shared/Interview with the director.m4a"),
+                    duration: 1832,
+                    size: 42_000_000,
+                    streams: [
+                        MediaStream(codecType: "audio", codecName: "aac", channels: 2,
+                                    channelLayout: "stereo", width: nil, height: nil,
+                                    pixFmt: nil, colorTransfer: nil,
+                                    sampleRate: "44100", avgFrameRate: nil),
+                    ]
+                ),
+                MediaSummary(
+                    url: URL(fileURLWithPath: "/Users/Shared/Field recording 03.flac"),
+                    duration: 611,
+                    size: 88_000_000,
+                    streams: [
+                        MediaStream(codecType: "audio", codecName: "flac", channels: 8,
+                                    channelLayout: "7.1", width: nil, height: nil,
+                                    pixFmt: nil, colorTransfer: nil,
+                                    sampleRate: "96000", avgFrameRate: nil),
+                    ]
+                ),
+            ]
+            model.selectedSource = model.sources.first?.id
+        }
     }
 }
