@@ -30,8 +30,28 @@ struct OpenAtmosApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
-            // No "New" item: a Job comes from a conversion, not a blank row.
-            CommandGroup(replacing: .newItem) { }
+            CommandGroup(replacing: .newItem) {
+                Button("Add Media…") { model.wantsAddMedia = true }
+                    .keyboardShortcut("o")
+                Button("Convert") { model.convert() }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(model.sources.isEmpty)
+            }
+            CommandGroup(after: .sidebar) {
+                Divider()
+                Button("Convert") { model.goTo(.convert) }
+                    .keyboardShortcut("1")
+                Button("Queue") { model.goTo(.queue) }
+                    .keyboardShortcut("2")
+                Button("Presets") { model.goTo(.presets) }
+                    .keyboardShortcut("3")
+            }
+            CommandGroup(replacing: .help) {
+                Button("Show Data Folder") {
+                    let folder = URL.applicationSupportDirectory.appending(path: "OpenAtmos")
+                    NSWorkspace.shared.open(folder)
+                }
+            }
         }
 
         Settings {

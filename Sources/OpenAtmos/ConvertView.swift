@@ -1,3 +1,4 @@
+import AppKit
 import OpenAtmosKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -7,6 +8,7 @@ import UniformTypeIdentifiers
 struct ConvertList: View {
     @Environment(AppModel.self) private var model
     @State private var importing = false
+    @State private var dragActive = false
 
     var body: some View {
         @Bindable var model = model
@@ -25,9 +27,20 @@ struct ConvertList: View {
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            if dragActive {
+                Label("Drop to add media", systemImage: "plus.circle.fill")
+                    .padding(.horizontal, Space.md)
+                    .padding(.vertical, Space.sm)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(Space.md)
+            }
+        }
         .dropDestination(for: URL.self) { urls, _ in
             model.addSources(urls)
             return true
+        } isTargeted: { targeted in
+            dragActive = targeted
         }
         .fileImporter(
             isPresented: $importing,
@@ -36,6 +49,12 @@ struct ConvertList: View {
         ) { result in
             if case .success(let urls) = result {
                 model.addSources(urls)
+            }
+        }
+        .onChange(of: model.wantsAddMedia) { _, wants in
+            if wants {
+                importing = true
+                model.wantsAddMedia = false
             }
         }
         .navigationTitle("Convert")
@@ -300,7 +319,7 @@ struct OutputSection: View {
                     "Downmix to \(plan?.channels ?? 0) channels?",
                     isPresented: $confirmingDownmix
                 ) {
-                    Button("Downmix and Convert") { model.convert() }
+                    Button("Downmix and Convert") { model.convert(confirmDownmix: true) }
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text(
@@ -332,6 +351,12 @@ struct OutputSection: View {
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("An existing preset with the same name is replaced.")
+            }
+
+            if let lastOutput = model.lastOutput {
+                Button("Show Output in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([lastOutput])
+                }
             }
         }
     }
