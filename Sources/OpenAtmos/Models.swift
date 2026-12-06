@@ -4,7 +4,7 @@ import OpenAtmosKit
 
 @Model
 final class Job {
-    var title: String
+    var title: String = ""
     var notes: String = ""
     var createdAt: Date = Date.now
     /// A stable id for links, sync, and the agent CLI.
@@ -33,11 +33,11 @@ final class Job {
 /// A saved format plus settings, shown on the Presets page.
 @Model
 final class Preset {
-    var name: String
-    var profileID: String
-    var summary: String
+    var name: String = ""
+    var profileID: String = ""
+    var summary: String = ""
     /// TranscodeSettings as JSON, so the model stays a flat row.
-    var settingsData: Data
+    var settingsData: Data = Data()
     var createdAt: Date = Date.now
 
     var settings: TranscodeSettings {

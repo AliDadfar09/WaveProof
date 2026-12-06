@@ -97,6 +97,14 @@ struct GeneralSettings: View {
         Section("Jobs") {
             Toggle("Ask before deleting jobs", isOn: $confirmDelete)
         }
+        Section("iCloud") {
+            LabeledContent("Sync", value: Store.cloudKitEntitled ? "On" : "Off")
+            if !Store.cloudKitEntitled {
+                Text("iCloud sync needs a signed build with a CloudKit container. See docs/ICLOUD_SYNC.md.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
         Section("About") {
             LabeledContent("Version", value: version)
             Text(
