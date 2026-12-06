@@ -19,6 +19,8 @@ final class Job {
     /// The TargetProfile id, for example "mp4-h264".
     var codec: String?
     var errorMessage: String?
+    /// What the output verification compared, shown in the Queue detail.
+    var qcReport: String?
 
     var state: JobState {
         get { JobState(rawValue: stateRaw) ?? .queued }
@@ -171,6 +173,27 @@ final class AppModel {
         }
     }
 
+    // MARK: - Loudness
+
+    /// Measured loudness per source id.
+    var loudnessReadings: [String: LoudnessReading] = [:]
+    var measuringLoudness: Set<String> = []
+
+    /// Measures a source's loudness in the background (it reads the whole file).
+    func measureLoudness(of source: MediaSummary) {
+        guard !measuringLoudness.contains(source.id), let ffmpeg = FFmpeg.ffmpegPath else { return }
+        measuringLoudness.insert(source.id)
+        Task {
+            let reading = await Task.detached {
+                Loudness.measure(ffmpeg: ffmpeg, url: source.url)
+            }.value
+            measuringLoudness.remove(source.id)
+            if let reading {
+                loudnessReadings[source.id] = reading
+            }
+        }
+    }
+
     // MARK: - Converting
 
     /// Converts every source in the list (or just `list`), one at a time.
@@ -178,7 +201,8 @@ final class AppModel {
     func convert(
         _ list: [MediaSummary]? = nil,
         profile chosenProfile: TargetProfile? = nil,
-        confirmDownmix: Bool = false
+        confirmDownmix: Bool = false,
+        confirmAudioLoss: Bool = false
     ) {
         guard !isConverting, let profile = chosenProfile ?? selectedProfile else { return }
         let batch = list ?? sources
@@ -240,6 +264,17 @@ final class AppModel {
                     recordFailure(
                         source,
                         message: "Downmix \(facts.audioChannels ?? 0) → \(plan.channels ?? 0) channels was not confirmed.",
+                        profile: profile
+                    )
+                    continue
+                }
+                // Never lose Atmos without an explicit confirmation.
+                if facts.hasAtmos, profile.audioCodec != nil, profile.audioCodec != "copy",
+                   !confirmAudioLoss {
+                    batchFailed += 1
+                    recordFailure(
+                        source,
+                        message: "Atmos would be lost: confirm before converting.",
                         profile: profile
                     )
                     continue
@@ -323,7 +358,7 @@ final class AppModel {
         }
         return await finish(
             result, output: output, job: job,
-            profile: profile, sourceDuration: source.duration
+            profile: profile, source: source
         )
     }
 
@@ -346,7 +381,7 @@ final class AppModel {
 
     private func finish(
         _ result: TranscodeResult?, output: URL, job: Job,
-        profile: TargetProfile, sourceDuration: Double?
+        profile: TargetProfile, source: MediaSummary
     ) async -> Bool {
         currentJob = nil
         process = nil
@@ -358,11 +393,24 @@ final class AppModel {
         if let result, !result.cancelled, result.exitCode == 0 {
             // FFmpeg can exit 0 after writing a truncated or unreadable file:
             // read it back before calling it done.
-            let facts = await outputFacts(output)
+            let (facts, summary) = await probeOutput(output)
             let problems = OutputCheck.problems(
-                profile: profile, output: facts, sourceDuration: sourceDuration
+                profile: profile, output: facts, sourceDuration: source.duration
             )
             if problems.isEmpty {
+                // A copied stream can be proven untouched with its hash.
+                var copiedStreamIdentical: Bool?
+                if profile.audioCodec == "copy", let ffmpeg = FFmpeg.ffmpegPath {
+                    let sourceHash = QC.streamHash(ffmpeg, source.url, selector: "a:0")
+                    let outputHash = QC.streamHash(ffmpeg, output, selector: "a:0")
+                    if let sourceHash, let outputHash {
+                        copiedStreamIdentical = sourceHash == outputHash
+                    }
+                }
+                job.qcReport = QC.report(
+                    source: source, output: summary,
+                    problems: [], copiedStreamIdentical: copiedStreamIdentical
+                )
                 job.progress = 1
                 job.state = .completed
                 lastOutput = output
@@ -370,6 +418,10 @@ final class AppModel {
                 return true
             }
             try? FileManager.default.removeItem(at: output)
+            job.qcReport = QC.report(
+                source: source, output: summary,
+                problems: problems, copiedStreamIdentical: nil
+            )
             job.state = .failed
             job.errorMessage = problems.joined(separator: " ")
             conversionError = job.errorMessage
@@ -556,8 +608,9 @@ final class AppModel {
         }
     }
 
-    /// Reads a finished output back, off the main actor.
-    private func outputFacts(_ output: URL) async -> OutputFacts {
+    /// Reads a finished output back, off the main actor. Returns both the
+    /// check facts and the full summary, so the QC report needs no second probe.
+    private func probeOutput(_ output: URL) async -> (facts: OutputFacts, summary: MediaSummary?) {
         let path = output.path
         let exists = FileManager.default.fileExists(atPath: path)
         let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int) ?? 0
@@ -565,12 +618,13 @@ final class AppModel {
         if exists, size > 0 {
             summary = try? await Task.detached { try MediaProbe.analyze(output) }.value
         }
-        return OutputFacts(
+        let facts = OutputFacts(
             exists: exists,
             size: size,
             hasVideo: summary?.video != nil,
             hasAudio: summary?.audio != nil,
             duration: summary?.duration
         )
+        return (facts, summary)
     }
 }
