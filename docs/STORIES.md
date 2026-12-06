@@ -153,8 +153,8 @@ As the user, I keep the relative folders of a batch under the Output folder.
 Screens: convert
 Acceptance:
 - [unit] `A/x.mkv` and `B/y.mkv` land in `Out/A/` and `Out/B/`.
-- [self] With mirroring off, both files land directly in `Out/`.
-Status: todo
+- [unit] With mirroring off, both files land directly in `Out/`.
+Status: done
 
 ## M3 Dolby
 

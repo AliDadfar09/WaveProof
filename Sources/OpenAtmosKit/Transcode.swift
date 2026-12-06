@@ -401,16 +401,38 @@ public enum Transcode {
         return cmd
     }
 
+    /// The deepest folder that contains every file's folder.
+    public static func commonAncestor(of urls: [URL]) -> URL? {
+        let parents = urls.map { $0.deletingLastPathComponent().standardizedFileURL.pathComponents }
+        guard var common = parents.first else { return nil }
+        for components in parents.dropFirst() {
+            common = Array(zip(common, components).prefix { $0 == $1 }.map(\.0))
+        }
+        guard !common.isEmpty else { return nil }
+        return URL(fileURLWithPath: NSString.path(withComponents: common))
+    }
+
     /// Where the output goes: next to the source, or under `directory`.
-    /// Never the source itself. Returns nil only when the file exists and
-    /// the policy is `.skip`.
+    /// With a `root`, the source's folder relative to it is mirrored under
+    /// `directory`. Never the source itself. Returns nil only when the file
+    /// exists and the policy is `.skip`.
     public static func outputURL(
         source: URL,
         profile: TargetProfile,
         directory: URL? = nil,
+        root: URL? = nil,
         policy: ExistingPolicy = .rename
     ) -> URL? {
-        let base = directory ?? source.deletingLastPathComponent()
+        var base = directory ?? source.deletingLastPathComponent()
+        if let directory, let root {
+            let folder = source.deletingLastPathComponent().standardizedFileURL
+            let rootPath = root.standardizedFileURL.pathComponents
+            let folderPath = folder.pathComponents
+            if folderPath.starts(with: rootPath), folderPath.count > rootPath.count {
+                let relative = folderPath.dropFirst(rootPath.count).joined(separator: "/")
+                base = directory.appending(path: relative)
+            }
+        }
         let stem = source.deletingPathExtension().lastPathComponent
         var candidate = base.appending(path: "\(stem).\(profile.fileExtension)")
 

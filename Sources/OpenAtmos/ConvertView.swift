@@ -215,6 +215,11 @@ struct OutputSection: View {
                 }
             }
 
+            Toggle("Keep folder structure", isOn: $model.mirrorFolders)
+                .toggleStyle(.checkbox)
+                .disabled(model.outputDirectory == nil)
+                .help("Mirror each source's folder under the destination")
+
             Picker("Format", selection: $model.selectedProfileID) {
                 ForEach(MediaCategory.allCases, id: \.self) { category in
                     let items = model.availableProfiles.filter { $0.category == category }

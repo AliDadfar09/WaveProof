@@ -120,6 +120,38 @@ private func command(
     #expect(second.lastPathComponent == "clip (1).mp4")
 }
 
+@Test func findsTheCommonFolder() {
+    let a = URL(fileURLWithPath: "/tmp/root/A/x.mkv")
+    let b = URL(fileURLWithPath: "/tmp/root/B/y.mkv")
+    #expect(Transcode.commonAncestor(of: [a, b])?.path == "/tmp/root")
+    #expect(Transcode.commonAncestor(of: [a])?.path == "/tmp/root/A")
+}
+
+@Test func mirrorsTheFolderUnderTheDestination() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: "Out-\(UUID().uuidString)")
+    let root = dir.appending(path: "root")
+    let destination = dir.appending(path: "Out")
+    let source = root.appending(path: "A/clip.mkv")
+    try FileManager.default.createDirectory(
+        at: source.deletingLastPathComponent(), withIntermediateDirectories: true
+    )
+    FileManager.default.createFile(atPath: source.path, contents: Data())
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let profile = try #require(Profiles.byID("mp4-h264"))
+    let mirrored = try #require(Transcode.outputURL(
+        source: source, profile: profile, directory: destination, root: root
+    ))
+    #expect(mirrored.pathComponents.suffix(2) == ["A", "clip.mp4"])
+
+    let flat = try #require(Transcode.outputURL(
+        source: source, profile: profile, directory: destination
+    ))
+    #expect(flat.lastPathComponent == "clip.mp4")
+    #expect(flat.deletingLastPathComponent().standardizedFileURL.path
+        == destination.standardizedFileURL.path)
+}
+
 @Test func honoursTheExistingFilePolicy() throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: "Out-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
