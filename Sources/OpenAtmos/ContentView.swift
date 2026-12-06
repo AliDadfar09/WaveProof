@@ -39,6 +39,9 @@ struct ContentView: View {
         ) {
             LogSheet(text: model.logText ?? "")
         }
+        .onOpenURL { url in
+            model.handle(url)
+        }
     }
 
     private var sidebar: some View {

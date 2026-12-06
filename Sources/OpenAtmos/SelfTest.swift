@@ -43,6 +43,11 @@ enum SelfTest {
             )
             check("durations are formatted", MediaDisplay.duration(75) == "1:15")
 
+            // The URL scheme routes to Convert.
+            model.sidebar = .queue
+            model.handle(URL(string: "openatmos://convert")!)
+            check("an openatmos URL opens Convert", model.sidebar == .convert)
+
             // Convert Again refuses a source that no longer exists.
             let ghost = Job(title: "ghost.wav")
             ghost.sourcePath = "/tmp/OpenAtmos-missing-\(UUID().uuidString).wav"
