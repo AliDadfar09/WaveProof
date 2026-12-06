@@ -10,6 +10,20 @@ final class Job {
     /// A stable id for links, sync, and the agent CLI.
     var uuid: UUID = UUID()
 
+    // Conversion record. Stored as plain values for lightweight migration.
+    var stateRaw: String = JobState.queued.rawValue
+    var progress: Double = 0
+    var outputPath: String?
+    var durationSeconds: Double?
+    /// The TargetProfile id, for example "mp4-h264".
+    var codec: String?
+    var errorMessage: String?
+
+    var state: JobState {
+        get { JobState(rawValue: stateRaw) ?? .queued }
+        set { stateRaw = newValue.rawValue }
+    }
+
     init(title: String) {
         self.title = title
     }
@@ -58,13 +72,21 @@ final class AppModel {
     }()
     var selectedProfileID: String = "mp4-h264"
     var settings = TranscodeSettings()
-    var outputDirectory: URL?
+    /// Where outputs go. nil means next to each source. Survives relaunch.
+    var outputDirectory: URL? {
+        didSet {
+            UserDefaults.standard.set(outputDirectory?.path, forKey: "output.directory")
+        }
+    }
     var isConverting = false
     var conversionProgress = 0.0
     var conversionStatus = ""
     var conversionError: String?
+    /// The running conversion, so the self-test can wait for it.
+    var conversionTask: Task<Void, Never>?
 
     private var process: TranscodeProcess?
+    private var conversionStartedAt: Date?
     private var lastOutTime: Double?
     private var lastSpeed: Double?
 
@@ -78,12 +100,9 @@ final class AppModel {
 
     init(container: ModelContainer) {
         self.container = container
-    }
-
-    func addJob(title: String = "") {
-        let job = Job(title: JobTitle.clean(title))
-        container.mainContext.insert(job)
-        selection = job.id
+        if let path = UserDefaults.standard.string(forKey: "output.directory") {
+            outputDirectory = URL(fileURLWithPath: path)
+        }
     }
 
     /// Expands a drop into media files, probes each one, and appends the
@@ -151,8 +170,17 @@ final class AppModel {
         let process = TranscodeProcess()
         self.process = process
         let duration = source.duration
+        conversionStartedAt = Date.now
 
-        Task {
+        // Record the job before FFmpeg starts, so the Queue shows it running.
+        let job = Job(title: source.url.lastPathComponent)
+        job.codec = profile.id
+        job.outputPath = output.path
+        job.state = .running
+        container.mainContext.insert(job)
+        try? container.mainContext.save()
+
+        conversionTask = Task {
             let (lines, continuation) = AsyncStream<String>.makeStream()
             let runner = Task.detached {
                 defer { continuation.finish() }
@@ -163,7 +191,7 @@ final class AppModel {
 
             for await line in lines {
                 if let update = ProgressLines.parse(line) {
-                    apply(update, duration: duration)
+                    apply(update, duration: duration, job: job)
                 }
             }
 
@@ -173,7 +201,7 @@ final class AppModel {
             } catch {
                 result = nil
             }
-            finishConversion(result, output: output)
+            finishConversion(result, output: output, job: job)
         }
     }
 
@@ -182,25 +210,34 @@ final class AppModel {
         conversionStatus = "Cancelling…"
     }
 
-    private func apply(_ update: ProgressUpdate, duration: Double?) {
+    private func apply(_ update: ProgressUpdate, duration: Double?, job: Job) {
         if let time = update.outTimeSeconds { lastOutTime = time }
         if let speed = update.speed { lastSpeed = speed }
         if let duration, duration > 0, let time = lastOutTime {
             conversionProgress = max(0, min(1, time / duration))
         }
+        job.progress = conversionProgress
         var parts = ["\(Int(conversionProgress * 100))%"]
         if let speed = lastSpeed, speed > 0 { parts.append(String(format: "%.2f×", speed)) }
         conversionStatus = "Converting… " + parts.joined(separator: " · ")
     }
 
-    private func finishConversion(_ result: TranscodeResult?, output: URL) {
+    private func finishConversion(_ result: TranscodeResult?, output: URL, job: Job) {
         isConverting = false
         process = nil
+        conversionTask = nil
+        if let started = conversionStartedAt {
+            job.durationSeconds = Date.now.timeIntervalSince(started)
+        }
+        conversionStartedAt = nil
 
         if let result, !result.cancelled, result.exitCode == 0,
            FileManager.default.fileExists(atPath: output.path) {
             conversionProgress = 1
+            job.progress = 1
+            job.state = .completed
             conversionStatus = "Done: \(output.lastPathComponent)"
+            try? container.mainContext.save()
             return
         }
 
@@ -208,13 +245,15 @@ final class AppModel {
         try? FileManager.default.removeItem(at: output)
 
         if result?.cancelled == true {
+            job.state = .cancelled
             conversionStatus = "Cancelled."
         } else {
             let reason = result?.stderrTail ?? ""
+            job.state = .failed
+            job.errorMessage = reason.isEmpty ? "FFmpeg could not convert this file." : reason
             conversionStatus = "Failed."
-            conversionError = reason.isEmpty
-                ? "FFmpeg could not convert this file."
-                : reason
+            conversionError = job.errorMessage
         }
+        try? container.mainContext.save()
     }
 }

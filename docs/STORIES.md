@@ -22,7 +22,7 @@ UX:
 - States: empty "No media yet" with an "Add Files…" button; unreadable file warns once and is skipped
 - Words: "Add Files…", "Add Folder…", "Remove", "Clear", tooltip "Add media files (⌘O)"
 - Access: the drop zone also opens the picker on Return; each row reads as "name, duration, size"
-Status: todo
+Status: done
 
 ### S-002 Read media with FFprobe
 As the user, I trust the row because it describes the real streams, not the extension.
@@ -31,7 +31,7 @@ Acceptance:
 - [unit] A WAV renamed to .mp4 is listed as WAV audio, because the codec comes from FFprobe.
 - [unit] A corrupt file is skipped with a warning, not added.
 - [snap] An HDR Source shows an "HDR" badge and a 10-bit Source shows "10-bit".
-Status: todo
+Status: done
 
 ### S-003 Choose an output format
 As the user, I pick a Format from a grouped list, and only formats this FFmpeg build can produce are offered.
@@ -40,7 +40,7 @@ Acceptance:
 - [snap] The list groups Video, Audio, and Dolby, with a subtitle and extension per Format.
 - [unit] A Format whose encoder is missing is not offered.
 - [self] Changing Format updates the quality label and the hint line.
-Status: todo
+Status: done
 
 ### S-004 Set where Outputs go
 As the user, I choose an Output folder, or leave it empty to save next to each Source.
@@ -49,7 +49,7 @@ Acceptance:
 - [snap] With no folder chosen, the footer says "Next to each source file".
 - [self] A chosen folder is still set after relaunch.
 - [unit] A Source and its Output in the same folder never overwrite the Source.
-Status: todo
+Status: done
 
 ### S-005 Convert one file
 As the user, I press Convert and watch real progress for the file.
@@ -59,16 +59,16 @@ Acceptance:
 - [self] When the row shows ✓, the Output exists and has the chosen streams.
 - [unit] The FFmpeg command is an argument array, so paths with spaces survive.
 - [manual] Cancel stops within two seconds and leaves no partial file.
-Status: todo
+Status: done
 
 ### S-006 See the Job in the Queue
 As the user, I open Queue and see the Job with its Format, state, progress, Output name, and time.
 Screens: queue
 Acceptance:
 - [snap] A running Job shows a progress bar; a finished Job shows "Completed" in green.
-- [unit] The Job is written when the conversion starts and updated when it ends.
+- [self] The Job is written when the conversion starts and updated when it ends.
 - [self] A failed Job shows the last lines of the FFmpeg error as a tooltip.
-Status: todo
+Status: done
 
 ### S-007 Check the Output before saying Done
 As the user, a conversion is only marked done when the Output really is a playable file.

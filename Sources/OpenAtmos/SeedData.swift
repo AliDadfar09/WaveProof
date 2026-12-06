@@ -1,4 +1,5 @@
 import Foundation
+import OpenAtmosKit
 import SwiftData
 
 /// Sample data for snapshots: APP_SEED=1 with APP_STORE in /tmp fills an empty
@@ -15,18 +16,41 @@ enum SeedData {
         }
         let context = model.container.mainContext
         guard ((try? context.fetchCount(FetchDescriptor<Job>())) ?? 0) == 0 else { return }
-        let samples = [
-            "Inception (2010) 1080p.mkv",
-            "Podcast episode 12.wav",
-            "Concert footage from the summer festival, long take",
-            "Interview with the director.m4a",
-            "Field recording 03.flac",
-            "Archive transfer: 1994 family tape.mp4",
-            "Sound design stems",
-            "Quarterly all-hands recording.mov",
+
+        struct Sample {
+            let title: String
+            let state: JobState
+            let progress: Double
+            let duration: Double?
+            let codec: String
+            let error: String?
+        }
+        let samples: [Sample] = [
+            .init(title: "Inception (2010) 1080p.mkv", state: .completed,
+                  progress: 1, duration: 754, codec: "mp4-h264", error: nil),
+            .init(title: "Podcast episode 12.wav", state: .running,
+                  progress: 0.45, duration: nil, codec: "m4a-aac", error: nil),
+            .init(title: "Interview with the director.m4a", state: .completed,
+                  progress: 1, duration: 23, codec: "mp3", error: nil),
+            .init(title: "Archive transfer: 1994 family tape.mp4", state: .failed,
+                  progress: 0.3, duration: 41, codec: "mkv-hevc",
+                  error: "Invalid data found when processing input"),
+            .init(title: "Field recording 03.flac", state: .queued,
+                  progress: 0, duration: nil, codec: "ac3-51", error: nil),
+            .init(title: "Sound design stems", state: .cancelled,
+                  progress: 0.1, duration: 8, codec: "wav", error: nil),
         ]
-        for (index, title) in samples.enumerated() {
-            let job = Job(title: title)
+        for (index, sample) in samples.enumerated() {
+            let job = Job(title: sample.title)
+            job.state = sample.state
+            job.progress = sample.progress
+            job.durationSeconds = sample.duration
+            job.codec = sample.codec
+            job.errorMessage = sample.error
+            if let profile = Profiles.byID(sample.codec) {
+                let stem = URL(fileURLWithPath: sample.title).deletingPathExtension().lastPathComponent
+                job.outputPath = "/Users/Shared/\(stem).\(profile.fileExtension)"
+            }
             job.createdAt = Date.now.addingTimeInterval(Double(-index) * 3_600)
             context.insert(job)
         }

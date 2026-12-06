@@ -28,33 +28,48 @@ enum SelfTest {
             let context = model.container.mainContext
             func jobs() -> [Job] { (try? context.fetch(FetchDescriptor<Job>())) ?? [] }
 
-            let before = jobs().count
-            model.addJob()
-            check("New Job adds one job", jobs().count == before + 1)
-            check("the new job is selected", model.selection != nil)
-
-            if let job = jobs().first(where: { $0.id == model.selection }) {
-                context.delete(job)
-                try? context.save()
-                check("deleting the job removes it", jobs().count == before)
-            }
-            check("titles are cleaned", JobTitle.clean("  Buy   milk ") == "Buy milk")
+            let job = Job(title: "Selftest job")
+            job.state = .running
+            context.insert(job)
+            try? context.save()
+            check("a job records its state", jobs().first { $0.id == job.id }?.state == .running)
+            context.delete(job)
+            try? context.save()
+            check("deleting the job removes it", !jobs().contains { $0.id == job.id })
             check(
                 "media extensions are recognized",
                 MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.mkv"))
                     && !MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.txt"))
             )
             check("durations are formatted", MediaDisplay.duration(75) == "1:15")
-            checkRealConversion()
+            checkOutputFolderPersistence(model)
+            await checkRealConversion(model: model)
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
         }
     }
 
+    /// The chosen Output folder is remembered across relaunch.
+    private static func checkOutputFolderPersistence(_ model: AppModel) {
+        let key = "output.directory"
+        let original = UserDefaults.standard.string(forKey: key)
+        model.outputDirectory = URL(fileURLWithPath: "/tmp/OpenAtmos-selftest-out")
+        let reloaded = AppModel(container: model.container)
+        check(
+            "the output folder survives relaunch",
+            reloaded.outputDirectory?.path == "/tmp/OpenAtmos-selftest-out"
+        )
+        if let original {
+            model.outputDirectory = URL(fileURLWithPath: original)
+        } else {
+            model.outputDirectory = nil
+        }
+    }
+
     /// End to end: FFmpeg makes a one-second tone, our command builder and
-    /// process runner convert it to FLAC, and the output must exist.
-    private static func checkRealConversion() {
+    /// process runner convert it to FLAC, and the app records the Job.
+    private static func checkRealConversion(model: AppModel) async {
         guard let ffmpeg = FFmpeg.ffmpegPath, let profile = Profiles.byID("flac") else {
             print("SKIP real conversion (no FFmpeg)")
             return
@@ -81,6 +96,7 @@ enum SelfTest {
         make.waitUntilExit()
         check("FFmpeg can create a test tone", make.terminationStatus == 0)
 
+        // Direct runner: the command builder writes a real file.
         let output = Transcode.outputURL(source: wav, profile: profile)
         do {
             let command = try Transcode.buildCommand(
@@ -97,6 +113,20 @@ enum SelfTest {
         } catch {
             check("a real WAV converts to FLAC", false, "\(error)")
         }
+
+        // Through the app: a Job is recorded and ends completed.
+        guard let summary = try? MediaProbe.analyze(wav) else {
+            check("the conversion is recorded in the Queue", false, "could not probe the tone")
+            return
+        }
+        model.selectedProfileID = "flac"
+        model.convert(summary)
+        await model.conversionTask?.value
+        let recorded = (try? model.container.mainContext.fetch(FetchDescriptor<Job>())) ?? []
+        check(
+            "the conversion is recorded in the Queue",
+            recorded.contains { $0.state == .completed && $0.outputPath != nil }
+        )
     }
 
     private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
