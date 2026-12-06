@@ -103,6 +103,10 @@ final class AppModel {
             UserDefaults.standard.set(outputDirectory?.path, forKey: "output.directory")
         }
     }
+    /// The last file written, for "Show Output in Finder".
+    var lastOutput: URL?
+    /// Set by the Add Media menu command; the Convert page opens its picker.
+    var wantsAddMedia = false
     /// What to do when the output file already exists.
     var existingPolicy: ExistingPolicy = .rename
     /// Keep each source's folder structure under the Output folder.
@@ -168,7 +172,11 @@ final class AppModel {
 
     /// Converts every source in the list (or just `list`), one at a time.
     /// Each item gets its own Job; one failure does not stop the batch.
-    func convert(_ list: [MediaSummary]? = nil, profile chosenProfile: TargetProfile? = nil) {
+    func convert(
+        _ list: [MediaSummary]? = nil,
+        profile chosenProfile: TargetProfile? = nil,
+        confirmDownmix: Bool = false
+    ) {
         guard !isConverting, let profile = chosenProfile ?? selectedProfile else { return }
         let batch = list ?? sources
         guard !batch.isEmpty else { return }
@@ -211,19 +219,31 @@ final class AppModel {
                     at: output.deletingLastPathComponent(), withIntermediateDirectories: true
                 )
 
+                let facts = SourceFacts(
+                    hasVideo: source.video != nil,
+                    hasAudio: source.audio != nil,
+                    hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
+                    audioChannels: source.audio?.channels,
+                    audioSampleRate: source.audioSampleRate,
+                    hasAtmos: source.hasAtmos
+                )
+                // Never downmix without an explicit confirmation.
+                let plan = Transcode.plan(profile: profile, settings: settings, facts: facts)
+                if plan.needsDownmixConfirmation && !confirmDownmix {
+                    batchFailed += 1
+                    recordFailure(
+                        source,
+                        message: "Downmix \(facts.audioChannels ?? 0) → \(plan.channels ?? 0) channels was not confirmed.",
+                        profile: profile
+                    )
+                    continue
+                }
+
                 let command: [String]
                 do {
                     command = try Transcode.buildCommand(
                         ffmpeg: ffmpeg, source: source.url, output: output, profile: profile,
-                        settings: settings,
-                        facts: SourceFacts(
-                            hasVideo: source.video != nil,
-                            hasAudio: source.audio != nil,
-                            hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
-                            audioChannels: source.audio?.channels,
-                            audioSampleRate: source.audioSampleRate,
-                            hasAtmos: source.hasAtmos
-                        )
+                        settings: settings, facts: facts
                     )
                 } catch {
                     batchFailed += 1
@@ -336,6 +356,7 @@ final class AppModel {
             if problems.isEmpty {
                 job.progress = 1
                 job.state = .completed
+                lastOutput = output
                 try? container.mainContext.save()
                 return true
             }
@@ -411,6 +432,11 @@ final class AppModel {
     }
 
     // MARK: - Queue actions
+
+    /// Switches the sidebar to a page (menu commands).
+    func goTo(_ page: SidebarPage) {
+        sidebar = page
+    }
 
     /// Runs a failed Job again with the same format.
     func retry(_ job: Job) {

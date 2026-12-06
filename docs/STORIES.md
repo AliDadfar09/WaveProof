@@ -209,8 +209,8 @@ Keyboard, drag and drop, menus.
 As the user, I reach every page and the main actions from the keyboard.
 Screens: convert, queue, presets, settings-general
 Acceptance:
-- [manual] ⌘1–⌘4 switch pages, ⌘O adds media, ⌘, opens Settings, ⌘N starts a conversion.
-Status: todo
+- [manual] ⌘1–⌘3 switch pages, ⌘O adds media, ⌘, opens Settings, ⌘Return starts a conversion.
+Status: done
 
 ### S-023 Drag from Finder
 As the user, I drag files from Finder onto the Convert page.
@@ -218,21 +218,21 @@ Screens: convert
 Acceptance:
 - [snap] The drop zone highlights while a drag is over it.
 - [self] Dropped files are added the same way as the picker.
-Status: todo
+Status: done
 
 ### S-024 Menu commands
 As the user, I find every action in the menu bar.
 Screens: convert
 Acceptance:
 - [manual] File has Add Media…, Convert, and Quit; Help has Show Log and Reveal Log in Finder.
-Status: todo
+Status: done
 
 ### S-025 Reveal Output
 As the user, I open the Output folder from the Queue or the Convert page.
 Screens: queue, convert
 Acceptance:
 - [self] "Show in Finder" selects the Output; "Open Output Folder" opens its folder.
-Status: todo
+Status: done
 
 ## M5 System
 

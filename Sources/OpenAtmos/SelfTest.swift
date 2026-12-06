@@ -77,7 +77,7 @@ enum SelfTest {
             }
 
             await checkRealConversion(model: model)
-            checkDolbyConversion()
+            await checkDolbyConversion(model: model)
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
@@ -189,8 +189,9 @@ enum SelfTest {
     }
 
     /// A 96 kHz source converted to AC-3: the plan discloses the resample and
-    /// the output really is 48 kHz AC-3.
-    private static func checkDolbyConversion() {
+    /// the output really is 48 kHz AC-3. Also proves a 7.1 downmix is refused
+    /// until it is confirmed.
+    private static func checkDolbyConversion(model: AppModel) async {
         guard let ffmpeg = FFmpeg.ffmpegPath, let profile = Profiles.byID("ac3-51") else {
             print("SKIP Dolby conversion (no FFmpeg)")
             return
@@ -252,6 +253,33 @@ enum SelfTest {
         } catch {
             check("the output is 48 kHz AC-3", false, "\(error)")
         }
+
+        // A 7.1 source must never be downmixed without a confirmation.
+        let wide = dir.appending(path: "tone8.wav")
+        let makeWide = Process()
+        makeWide.executableURL = URL(fileURLWithPath: ffmpeg)
+        makeWide.arguments = [
+            "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=1:sample_rate=48000",
+            "-ac", "8", wide.path,
+        ]
+        makeWide.standardOutput = FileHandle.nullDevice
+        makeWide.standardError = FileHandle.nullDevice
+        guard (try? makeWide.run()) != nil else { return }
+        makeWide.waitUntilExit()
+
+        guard let wideSummary = try? MediaProbe.analyze(wide) else { return }
+        model.convert([wideSummary], profile: profile)
+        await model.conversionTask?.value
+        check(
+            "an unconfirmed downmix is refused",
+            model.batchFailed == 1 && model.batchDone == 0,
+            "failed \(model.batchFailed), done \(model.batchDone)"
+        )
+
+        model.convert([wideSummary], profile: profile, confirmDownmix: true)
+        await model.conversionTask?.value
+        check("a confirmed downmix converts", model.batchDone == 1)
     }
 
     private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
