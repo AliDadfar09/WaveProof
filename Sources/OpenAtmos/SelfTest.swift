@@ -26,21 +26,19 @@ enum SelfTest {
         Task {
             try? await Task.sleep(for: .seconds(0.5))
             let context = model.container.mainContext
-            func items() -> [Item] { (try? context.fetch(FetchDescriptor<Item>())) ?? [] }
+            func jobs() -> [Job] { (try? context.fetch(FetchDescriptor<Job>())) ?? [] }
 
-            let before = items().count
-            model.addItem()
-            check("New Item adds one item", items().count == before + 1)
-            check("the new item is selected", model.selection != nil)
+            let before = jobs().count
+            model.addJob()
+            check("New Job adds one job", jobs().count == before + 1)
+            check("the new job is selected", model.selection != nil)
 
-            if let item = items().first(where: { $0.id == model.selection }) {
-                item.isStarred.toggle()
-                check("starring an item marks it starred", item.isStarred)
-                context.delete(item)
+            if let job = jobs().first(where: { $0.id == model.selection }) {
+                context.delete(job)
                 try? context.save()
-                check("deleting the item removes it", items().count == before)
+                check("deleting the job removes it", jobs().count == before)
             }
-            check("titles are cleaned", ItemTitle.clean("  Buy   milk ") == "Buy milk")
+            check("titles are cleaned", JobTitle.clean("  Buy   milk ") == "Buy milk")
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)

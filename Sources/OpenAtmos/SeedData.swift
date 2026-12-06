@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Sample data for snapshots: APP_SEED=1 with APP_STORE in /tmp fills an empty
-/// store with realistic items (short and long titles, starred and not).
+/// store with realistic jobs (short and long titles).
 /// Replace these with your app's own types. Seed only what a person can
 /// create in the app, or the snapshots show features no one can use.
 @MainActor
@@ -14,22 +14,21 @@ enum SeedData {
             return
         }
         let context = model.container.mainContext
-        guard ((try? context.fetchCount(FetchDescriptor<Item>())) ?? 0) == 0 else { return }
-        let samples: [(String, Bool)] = [
-            ("Book the dentist", false),
-            ("Read the article about local-first software and write down three ideas worth trying", true),
-            ("Renew passport", false),
-            ("Plan the weekend trip", true),
-            ("Call Anna", false),
-            ("Back up the photo library to the external drive before the trip", false),
-            ("Groceries", false),
-            ("Draft the quarterly review", true),
+        guard ((try? context.fetchCount(FetchDescriptor<Job>())) ?? 0) == 0 else { return }
+        let samples = [
+            "Inception (2010) 1080p.mkv",
+            "Podcast episode 12.wav",
+            "Concert footage from the summer festival, long take",
+            "Interview with the director.m4a",
+            "Field recording 03.flac",
+            "Archive transfer: 1994 family tape.mp4",
+            "Sound design stems",
+            "Quarterly all-hands recording.mov",
         ]
-        for (index, sample) in samples.enumerated() {
-            let item = Item(title: sample.0)
-            item.isStarred = sample.1
-            item.createdAt = Date.now.addingTimeInterval(Double(-index) * 3_600)
-            context.insert(item)
+        for (index, title) in samples.enumerated() {
+            let job = Job(title: title)
+            job.createdAt = Date.now.addingTimeInterval(Double(-index) * 3_600)
+            context.insert(job)
         }
         try? context.save()
     }

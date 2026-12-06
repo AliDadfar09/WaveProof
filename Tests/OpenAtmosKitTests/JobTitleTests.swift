@@ -4,9 +4,9 @@ import Testing
 @Test("Clean titles", arguments: [
     ("Buy milk", "Buy milk"),
     ("  Buy   milk \n", "Buy milk"),
-    ("", "New Item"),
-    ("   ", "New Item"),
+    ("", "New Job"),
+    ("   ", "New Job"),
 ])
 func cleans(_ input: String, expected: String) {
-    #expect(ItemTitle.clean(input) == expected)
+    #expect(JobTitle.clean(input) == expected)
 }
