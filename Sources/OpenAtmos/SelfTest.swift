@@ -97,7 +97,10 @@ enum SelfTest {
         check("FFmpeg can create a test tone", make.terminationStatus == 0)
 
         // Direct runner: the command builder writes a real file.
-        let output = Transcode.outputURL(source: wav, profile: profile)
+        guard let output = Transcode.outputURL(source: wav, profile: profile) else {
+            check("a real WAV converts to FLAC", false, "no free output name")
+            return
+        }
         do {
             let command = try Transcode.buildCommand(
                 ffmpeg: ffmpeg, source: wav, output: output, profile: profile,
@@ -114,18 +117,29 @@ enum SelfTest {
             check("a real WAV converts to FLAC", false, "\(error)")
         }
 
-        // Through the app: a Job is recorded and ends completed.
+        // Through the app: a batch with a broken source first and a good one
+        // after it. The failure must not stop the batch, and both get a Job.
         guard let summary = try? MediaProbe.analyze(wav) else {
             check("the conversion is recorded in the Queue", false, "could not probe the tone")
             return
         }
+        let broken = MediaSummary(
+            url: dir.appending(path: "missing.wav"),
+            duration: nil, size: nil, streams: []
+        )
         model.selectedProfileID = "flac"
-        model.convert(summary)
+        model.convert([broken, summary])
         await model.conversionTask?.value
+        check(
+            "one failed source does not stop the batch",
+            model.batchFailed == 1 && model.batchDone == 1,
+            "failed \(model.batchFailed), done \(model.batchDone)"
+        )
         let recorded = (try? model.container.mainContext.fetch(FetchDescriptor<Job>())) ?? []
         check(
             "the conversion is recorded in the Queue",
             recorded.contains { $0.state == .completed && $0.outputPath != nil }
+                && recorded.contains { $0.state == .failed && $0.errorMessage != nil }
         )
 
         // Reopen the store from disk: history must survive a relaunch.

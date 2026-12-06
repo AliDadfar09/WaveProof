@@ -269,10 +269,16 @@ struct OutputSection: View {
                     .foregroundStyle(.secondary)
             }
 
+            Picker("If a file exists", selection: $model.existingPolicy) {
+                ForEach(ExistingPolicy.allCases) { policy in
+                    Text(policy.title).tag(policy)
+                }
+            }
+
             HStack(spacing: Space.sm) {
-                Button("Convert") { model.convert(source) }
+                Button(convertTitle) { model.convert() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.isConverting || model.selectedProfile == nil)
+                    .disabled(model.isConverting || model.selectedProfile == nil || model.sources.isEmpty)
                 if model.isConverting {
                     Button("Cancel") { model.cancelConversion() }
                 }
@@ -286,5 +292,10 @@ struct OutputSection: View {
                     .monospacedDigit()
             }
         }
+    }
+
+    private var convertTitle: String {
+        let count = model.sources.count
+        return count > 1 ? "Convert \(count) Files" : "Convert"
     }
 }

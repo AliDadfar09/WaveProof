@@ -175,6 +175,20 @@ public struct TranscodeSettings: Hashable, Sendable {
     public init() {}
 }
 
+/// What to do when the output file already exists.
+public enum ExistingPolicy: String, CaseIterable, Identifiable, Sendable {
+    case rename, replace, skip
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .rename: "Keep Both"
+        case .replace: "Replace"
+        case .skip: "Skip"
+        }
+    }
+}
+
 /// The source facts the command depends on, so building needs no app types.
 public struct SourceFacts: Hashable, Sendable {
     public var hasVideo: Bool
@@ -348,18 +362,28 @@ public enum Transcode {
     }
 
     /// Where the output goes: next to the source, or under `directory`.
-    /// Never the source itself, and never an existing file.
+    /// Never the source itself. Returns nil only when the file exists and
+    /// the policy is `.skip`.
     public static func outputURL(
         source: URL,
         profile: TargetProfile,
-        directory: URL? = nil
-    ) -> URL {
+        directory: URL? = nil,
+        policy: ExistingPolicy = .rename
+    ) -> URL? {
         let base = directory ?? source.deletingLastPathComponent()
         let stem = source.deletingPathExtension().lastPathComponent
         var candidate = base.appending(path: "\(stem).\(profile.fileExtension)")
 
         if candidate.standardizedFileURL.path == source.standardizedFileURL.path {
             candidate = base.appending(path: "\(stem) (converted).\(profile.fileExtension)")
+        }
+
+        if FileManager.default.fileExists(atPath: candidate.path) {
+            switch policy {
+            case .replace: return candidate
+            case .skip: return nil
+            case .rename: break
+            }
         }
 
         var unique = candidate
