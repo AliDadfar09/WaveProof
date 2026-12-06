@@ -105,6 +105,8 @@ final class AppModel {
     }
     /// What to do when the output file already exists.
     var existingPolicy: ExistingPolicy = .rename
+    /// Keep each source's folder structure under the Output folder.
+    var mirrorFolders: Bool = true
     var isConverting = false
     var conversionProgress = 0.0
     var conversionStatus = ""
@@ -185,6 +187,13 @@ final class AppModel {
         conversionError = nil
         conversionStatus = "Converting 1 of \(batch.count)…"
 
+        // With mirroring on, the batch's common folder is the root kept
+        // under the destination.
+        let mirrorRoot: URL? = {
+            guard mirrorFolders, outputDirectory != nil else { return nil }
+            return Transcode.commonAncestor(of: batch.map(\.url))
+        }()
+
         conversionTask = Task {
             for (index, source) in batch.enumerated() {
                 if cancelRequested { break }
@@ -192,11 +201,15 @@ final class AppModel {
 
                 guard let output = Transcode.outputURL(
                     source: source.url, profile: profile,
-                    directory: outputDirectory, policy: existingPolicy
+                    directory: outputDirectory, root: mirrorRoot, policy: existingPolicy
                 ) else {
                     batchSkipped += 1
                     continue
                 }
+                // FFmpeg does not create folders; mirrored paths need them.
+                try? FileManager.default.createDirectory(
+                    at: output.deletingLastPathComponent(), withIntermediateDirectories: true
+                )
 
                 let command: [String]
                 do {
