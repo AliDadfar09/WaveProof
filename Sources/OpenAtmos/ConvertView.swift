@@ -187,9 +187,32 @@ struct SourceDetail: View {
 struct OutputSection: View {
     @Bindable var model: AppModel
     let source: MediaSummary
+    @State private var choosingFolder = false
 
     var body: some View {
         Section("Output") {
+            LabeledContent("Save to") {
+                HStack(spacing: Space.sm) {
+                    Text(model.outputDirectory?.path ?? "Next to each source file")
+                        .foregroundStyle(model.outputDirectory == nil ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button("Choose…") { choosingFolder = true }
+                    if model.outputDirectory != nil {
+                        Button("Reset") { model.outputDirectory = nil }
+                    }
+                }
+            }
+            .fileImporter(
+                isPresented: $choosingFolder,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let url = urls.first {
+                    model.outputDirectory = url
+                }
+            }
+
             Picker("Format", selection: $model.selectedProfileID) {
                 ForEach(MediaCategory.allCases, id: \.self) { category in
                     let items = model.availableProfiles.filter { $0.category == category }

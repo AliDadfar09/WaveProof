@@ -30,10 +30,8 @@ struct OpenAtmosApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
-            CommandGroup(replacing: .newItem) {
-                Button("New Job") { model.addJob() }
-                    .keyboardShortcut("n")
-            }
+            // No "New" item: a Job comes from a conversion, not a blank row.
+            CommandGroup(replacing: .newItem) { }
         }
 
         Settings {
