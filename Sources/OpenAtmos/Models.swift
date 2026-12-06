@@ -220,7 +220,9 @@ final class AppModel {
                             hasVideo: source.video != nil,
                             hasAudio: source.audio != nil,
                             hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
-                            audioChannels: source.audio?.channels
+                            audioChannels: source.audio?.channels,
+                            audioSampleRate: source.audioSampleRate,
+                            hasAtmos: source.hasAtmos
                         )
                     )
                 } catch {

@@ -167,7 +167,7 @@ Acceptance:
 - [unit] A 96 kHz Source is converted at 48 kHz and the plan says "resample 96k → 48k".
 - [unit] A 7.1 Source is blocked until I confirm the downmix to 5.1.
 - [self] The Output is 5.1 AC-3 at the chosen bitrate.
-Status: todo
+Status: done
 
 ### S-018 Convert to E-AC-3
 As the user, I convert to Dolby Digital Plus at a bitrate the encoder accepts.
@@ -175,7 +175,7 @@ Screens: convert
 Acceptance:
 - [unit] The bitrate list is capped at the Format maximum.
 - [self] The Output is E-AC-3 with the same channel layout as the plan.
-Status: todo
+Status: done
 
 ### S-019 Convert to TrueHD
 As the user, I can try TrueHD and I am told it is experimental.
@@ -183,7 +183,7 @@ Screens: convert
 Acceptance:
 - [snap] The Format subtitle says "5.1 lossless · experimental" and the plan warns it is not Dolby-certified.
 - [unit] The command includes `-strict experimental`.
-Status: todo
+Status: done
 
 ### S-020 Confirm before downmix
 As the user, I see a confirmation before any downmix.
@@ -191,7 +191,7 @@ Screens: convert
 Acceptance:
 - [snap] The dialog names the Source channels, the target layout, and the Format.
 - [unit] Cancel leaves the batch untouched.
-Status: todo
+Status: done
 
 ### S-021 Preserve Atmos
 As the user, an Atmos Source is copied, never re-encoded, and the Queue says so.
@@ -199,7 +199,7 @@ Screens: convert, queue
 Acceptance:
 - [unit] An E-AC-3 JOC Source is stream-copied and its stream hash matches.
 - [unit] Re-encoding an Atmos stream shows "Atmos will be lost" in the plan.
-Status: todo
+Status: done
 
 ## M4 Speed
 

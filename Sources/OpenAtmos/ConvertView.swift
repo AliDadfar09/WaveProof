@@ -190,6 +190,7 @@ struct OutputSection: View {
     @State private var choosingFolder = false
     @State private var savingPreset = false
     @State private var presetName = ""
+    @State private var confirmingDownmix = false
 
     var body: some View {
         Section("Output") {
@@ -261,14 +262,17 @@ struct OutputSection: View {
                     }
                 }
 
-                if let maximum = profile.maxChannels,
-                   let channels = source.audio?.channels, channels > maximum {
-                    Label(
-                        "This source has \(channels) channels; \(profile.label) supports \(maximum). It will be downmixed.",
-                        systemImage: "exclamationmark.triangle"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                if let plan {
+                    ForEach(plan.requiredTransforms, id: \.self) { line in
+                        Label(line, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(plan.warnings, id: \.self) { line in
+                        Label(line, systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
 
                 Text(profile.subtitle)
@@ -283,9 +287,27 @@ struct OutputSection: View {
             }
 
             HStack(spacing: Space.sm) {
-                Button(convertTitle) { model.convert() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.isConverting || model.selectedProfile == nil || model.sources.isEmpty)
+                Button(convertTitle) {
+                    if plan?.needsDownmixConfirmation == true {
+                        confirmingDownmix = true
+                    } else {
+                        model.convert()
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.isConverting || model.selectedProfile == nil || model.sources.isEmpty)
+                .confirmationDialog(
+                    "Downmix to \(plan?.channels ?? 0) channels?",
+                    isPresented: $confirmingDownmix
+                ) {
+                    Button("Downmix and Convert") { model.convert() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(
+                        "The source has \(source.audio?.channels ?? 0) channels. "
+                            + "The chosen format keeps \(plan?.channels ?? 0)."
+                    )
+                }
                 if model.isConverting {
                     Button("Cancel") { model.cancelConversion() }
                 }
@@ -317,5 +339,23 @@ struct OutputSection: View {
     private var convertTitle: String {
         let count = model.sources.count
         return count > 1 ? "Convert \(count) Files" : "Convert"
+    }
+
+    /// What the selected file really contains, for the plan.
+    private var facts: SourceFacts {
+        SourceFacts(
+            hasVideo: source.video != nil,
+            hasAudio: source.audio != nil,
+            hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
+            audioChannels: source.audio?.channels,
+            audioSampleRate: source.audioSampleRate,
+            hasAtmos: source.hasAtmos
+        )
+    }
+
+    /// The disclosed changes and warnings for the current format.
+    private var plan: TranscodePlan? {
+        guard let profile = model.selectedProfile else { return nil }
+        return Transcode.plan(profile: profile, settings: model.settings, facts: facts)
     }
 }

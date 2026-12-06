@@ -77,6 +77,7 @@ enum SelfTest {
             }
 
             await checkRealConversion(model: model)
+            checkDolbyConversion()
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
@@ -184,6 +185,72 @@ enum SelfTest {
             check("history survives a fresh container", persisted.contains { $0.state == .completed })
         } else {
             check("history survives a fresh container", false, "could not reopen the store")
+        }
+    }
+
+    /// A 96 kHz source converted to AC-3: the plan discloses the resample and
+    /// the output really is 48 kHz AC-3.
+    private static func checkDolbyConversion() {
+        guard let ffmpeg = FFmpeg.ffmpegPath, let profile = Profiles.byID("ac3-51") else {
+            print("SKIP Dolby conversion (no FFmpeg)")
+            return
+        }
+        let dir = FileManager.default.temporaryDirectory
+            .appending(path: "OpenAtmos-selftest-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let wav = dir.appending(path: "tone96.wav")
+
+        let make = Process()
+        make.executableURL = URL(fileURLWithPath: ffmpeg)
+        make.arguments = [
+            "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=1:sample_rate=96000",
+            "-ac", "6", wav.path,
+        ]
+        make.standardOutput = FileHandle.nullDevice
+        make.standardError = FileHandle.nullDevice
+        guard (try? make.run()) != nil else {
+            check("FFmpeg can create a 96 kHz tone", false)
+            return
+        }
+        make.waitUntilExit()
+        check("FFmpeg can create a 96 kHz tone", make.terminationStatus == 0)
+
+        guard let summary = try? MediaProbe.analyze(wav) else {
+            check("the AC-3 plan discloses the resample", false, "could not probe the tone")
+            return
+        }
+        let facts = SourceFacts(
+            hasVideo: false,
+            hasAudio: true,
+            audioChannels: summary.audio?.channels,
+            audioSampleRate: summary.audioSampleRate,
+            hasAtmos: summary.hasAtmos
+        )
+        let plan = Transcode.plan(profile: profile, settings: TranscodeSettings(), facts: facts)
+        check(
+            "the AC-3 plan discloses the resample to 48 kHz",
+            plan.sampleRate == 48_000 && plan.requiredTransforms.contains { $0.contains("48 kHz") }
+        )
+
+        guard let output = Transcode.outputURL(source: wav, profile: profile) else { return }
+        do {
+            let command = try Transcode.buildCommand(
+                ffmpeg: ffmpeg, source: wav, output: output, profile: profile,
+                settings: TranscodeSettings(), facts: facts
+            )
+            let result = try TranscodeProcess().run(command) { _ in }
+            let produced = try? MediaProbe.analyze(output)
+            check(
+                "the output is 48 kHz AC-3",
+                result.exitCode == 0
+                    && produced?.audio?.codecName == "ac3"
+                    && produced?.audioSampleRate == 48_000,
+                produced?.audio?.codecName ?? result.stderrTail
+            )
+        } catch {
+            check("the output is 48 kHz AC-3", false, "\(error)")
         }
     }
 
