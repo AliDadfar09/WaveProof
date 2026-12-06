@@ -471,6 +471,16 @@ final class AppModel {
         sidebar = page
     }
 
+    /// Handles an openatmos:// URL: shows Convert and adds the media it names.
+    func handle(_ url: URL) {
+        guard url.scheme?.lowercased() == OpenAtmosURL.scheme else { return }
+        sidebar = .convert
+        let paths = OpenAtmosURL.mediaPaths(in: url)
+        if !paths.isEmpty {
+            addSources(paths)
+        }
+    }
+
     /// Runs a failed Job again with the same format.
     func retry(_ job: Job) {
         guard !isConverting else { return }
