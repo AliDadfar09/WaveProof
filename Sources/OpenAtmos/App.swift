@@ -47,6 +47,7 @@ struct OpenAtmosApp: App {
                     .keyboardShortcut("3")
             }
             CommandGroup(replacing: .help) {
+                Button("Show Log") { model.showLog() }
                 Button("Show Data Folder") {
                     let folder = URL.applicationSupportDirectory.appending(path: "OpenAtmos")
                     NSWorkspace.shared.open(folder)

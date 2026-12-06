@@ -31,6 +31,14 @@ struct ContentView: View {
             SelfTest.runIfRequested(model: model)
             Snapshot.runIfRequested(model: model, openSettings: openSettings)
         }
+        .sheet(
+            isPresented: Binding(
+                get: { model.logText != nil },
+                set: { if !$0 { model.logText = nil } }
+            )
+        ) {
+            LogSheet(text: model.logText ?? "")
+        }
     }
 
     private var sidebar: some View {
@@ -320,5 +328,31 @@ struct PresetDetail: View {
             ContentUnavailableView("No Selection", systemImage: "sidebar.right")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+}
+
+/// The log, read-only, from Help > Show Log.
+struct LogSheet: View {
+    let text: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.md) {
+            Text("Log")
+                .font(.headline)
+            ScrollView {
+                Text(text)
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(Space.xl)
+        .frame(width: 640, height: 420)
     }
 }

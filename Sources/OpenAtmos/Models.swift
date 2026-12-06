@@ -107,6 +107,8 @@ final class AppModel {
     var lastOutput: URL?
     /// Set by the Add Media menu command; the Convert page opens its picker.
     var wantsAddMedia = false
+    /// Non-nil while the log sheet is up.
+    var logText: String?
     /// What to do when the output file already exists.
     var existingPolicy: ExistingPolicy = .rename
     /// Keep each source's folder structure under the Output folder.
@@ -125,6 +127,7 @@ final class AppModel {
     private var process: TranscodeProcess?
     private var currentJob: Job?
     private var cancelRequested = false
+    private var keepAwake: NSObjectProtocol?
     private var conversionStartedAt: Date?
     private var lastOutTime: Double?
     private var lastSpeed: Double?
@@ -194,6 +197,9 @@ final class AppModel {
         conversionProgress = 0
         conversionError = nil
         conversionStatus = "Converting 1 of \(batch.count)…"
+        Notifier.requestPermissionIfNeeded()
+        beginKeepAwake()
+        Log.write("Converting \(batch.count) file(s) to \(profile.label)")
 
         // With mirroring on, the batch's common folder is the root kept
         // under the destination.
@@ -260,6 +266,9 @@ final class AppModel {
 
             isConverting = false
             conversionTask = nil
+            endKeepAwake()
+            Notifier.convertFinished(done: batchDone, failed: batchFailed)
+            Log.write("Batch finished: \(batchDone) converted, \(batchFailed) failed, \(batchSkipped) skipped")
             var parts = ["\(batchDone) of \(batchTotal) converted"]
             if batchFailed > 0 { parts.append("\(batchFailed) failed") }
             if batchSkipped > 0 { parts.append("\(batchSkipped) skipped") }
@@ -378,9 +387,33 @@ final class AppModel {
             job.state = .failed
             job.errorMessage = reason.isEmpty ? "FFmpeg could not convert this file." : reason
             conversionError = job.errorMessage
+            Log.write("Failed \(job.title): \(job.errorMessage ?? "")")
         }
         try? container.mainContext.save()
         return false
+    }
+
+    // MARK: - System
+
+    /// Shown from Help > Show Log.
+    func showLog() {
+        logText = Log.tail()
+    }
+
+    /// Holds a power assertion so a long batch is not interrupted by sleep.
+    private func beginKeepAwake() {
+        guard keepAwake == nil else { return }
+        keepAwake = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled],
+            reason: "Converting media"
+        )
+    }
+
+    private func endKeepAwake() {
+        if let keepAwake {
+            ProcessInfo.processInfo.endActivity(keepAwake)
+            self.keepAwake = nil
+        }
     }
 
     /// Records a source that could not even be planned (incompatible format).
