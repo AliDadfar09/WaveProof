@@ -78,14 +78,22 @@ final class AppModel {
             UserDefaults.standard.set(outputDirectory?.path, forKey: "output.directory")
         }
     }
+    /// What to do when the output file already exists.
+    var existingPolicy: ExistingPolicy = .rename
     var isConverting = false
     var conversionProgress = 0.0
     var conversionStatus = ""
     var conversionError: String?
     /// The running conversion, so the self-test can wait for it.
     var conversionTask: Task<Void, Never>?
+    var batchDone = 0
+    var batchFailed = 0
+    var batchSkipped = 0
+    var batchTotal = 0
 
     private var process: TranscodeProcess?
+    private var currentJob: Job?
+    private var cancelRequested = false
     private var conversionStartedAt: Date?
     private var lastOutTime: Double?
     private var lastSpeed: Double?
@@ -131,104 +139,147 @@ final class AppModel {
 
     // MARK: - Converting
 
-    /// Converts one source to the chosen format, streaming real progress.
-    func convert(_ source: MediaSummary) {
+    /// Converts every source in the list (or just `list`), one at a time.
+    /// Each item gets its own Job; one failure does not stop the batch.
+    func convert(_ list: [MediaSummary]? = nil) {
         guard !isConverting, let profile = selectedProfile else { return }
+        let batch = list ?? sources
+        guard !batch.isEmpty else { return }
         guard let ffmpeg = FFmpeg.ffmpegPath else {
             conversionError = "FFmpeg was not found. Install it with Homebrew, or set its path in Settings."
             return
         }
 
-        let output = Transcode.outputURL(
-            source: source.url, profile: profile, directory: outputDirectory
-        )
-        let command: [String]
-        do {
-            command = try Transcode.buildCommand(
-                ffmpeg: ffmpeg,
-                source: source.url,
-                output: output,
-                profile: profile,
-                settings: settings,
-                facts: SourceFacts(
-                    hasVideo: source.video != nil,
-                    hasAudio: source.audio != nil,
-                    hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
-                    audioChannels: source.audio?.channels
-                )
-            )
-        } catch {
-            conversionError = error.localizedDescription
-            return
-        }
-
         isConverting = true
+        cancelRequested = false
+        batchDone = 0
+        batchFailed = 0
+        batchSkipped = 0
+        batchTotal = batch.count
         conversionProgress = 0
-        conversionStatus = "Converting \(source.url.lastPathComponent)…"
+        conversionError = nil
+        conversionStatus = "Converting 1 of \(batch.count)…"
+
+        conversionTask = Task {
+            for (index, source) in batch.enumerated() {
+                if cancelRequested { break }
+                conversionStatus = "Converting \(index + 1) of \(batch.count)…"
+
+                guard let output = Transcode.outputURL(
+                    source: source.url, profile: profile,
+                    directory: outputDirectory, policy: existingPolicy
+                ) else {
+                    batchSkipped += 1
+                    continue
+                }
+
+                let command: [String]
+                do {
+                    command = try Transcode.buildCommand(
+                        ffmpeg: ffmpeg, source: source.url, output: output, profile: profile,
+                        settings: settings,
+                        facts: SourceFacts(
+                            hasVideo: source.video != nil,
+                            hasAudio: source.audio != nil,
+                            hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
+                            audioChannels: source.audio?.channels
+                        )
+                    )
+                } catch {
+                    batchFailed += 1
+                    recordFailure(source, message: error.localizedDescription, profile: profile)
+                    continue
+                }
+
+                if await run(source: source, profile: profile, command: command, output: output) {
+                    batchDone += 1
+                } else if !cancelRequested {
+                    batchFailed += 1
+                }
+            }
+
+            isConverting = false
+            conversionTask = nil
+            var parts = ["\(batchDone) of \(batchTotal) converted"]
+            if batchFailed > 0 { parts.append("\(batchFailed) failed") }
+            if batchSkipped > 0 { parts.append("\(batchSkipped) skipped") }
+            conversionStatus = (cancelRequested ? "Cancelled — " : "Done — ")
+                + parts.joined(separator: ", ") + "."
+        }
+    }
+
+    func cancelConversion() {
+        cancelRequested = true
+        process?.cancel()
+        conversionStatus = "Cancelling…"
+    }
+
+    /// Runs one item and records it as a Job. Returns true when it succeeded.
+    private func run(
+        source: MediaSummary, profile: TargetProfile,
+        command: [String], output: URL
+    ) async -> Bool {
         lastOutTime = nil
         lastSpeed = nil
+        conversionProgress = Double(batchDone) / Double(max(batchTotal, 1))
+        conversionStartedAt = Date.now
         let process = TranscodeProcess()
         self.process = process
-        let duration = source.duration
-        conversionStartedAt = Date.now
 
         // Record the job before FFmpeg starts, so the Queue shows it running.
         let job = Job(title: source.url.lastPathComponent)
         job.codec = profile.id
         job.outputPath = output.path
         job.state = .running
+        currentJob = job
         container.mainContext.insert(job)
         try? container.mainContext.save()
 
-        conversionTask = Task {
-            let (lines, continuation) = AsyncStream<String>.makeStream()
-            let runner = Task.detached {
-                defer { continuation.finish() }
-                return try process.run(command) { line in
-                    continuation.yield(line)
-                }
-            }
-
-            for await line in lines {
-                if let update = ProgressLines.parse(line) {
-                    apply(update, duration: duration, job: job)
-                }
-            }
-
-            let result: TranscodeResult?
-            do {
-                result = try await runner.value
-            } catch {
-                result = nil
-            }
-            await finishConversion(result, output: output, job: job, profile: profile, sourceDuration: duration)
+        let (lines, continuation) = AsyncStream<String>.makeStream()
+        let runner = Task.detached {
+            defer { continuation.finish() }
+            return try process.run(command) { continuation.yield($0) }
         }
+        for await line in lines {
+            if let update = ProgressLines.parse(line) {
+                apply(update, duration: source.duration)
+            }
+        }
+        let result: TranscodeResult?
+        do {
+            result = try await runner.value
+        } catch {
+            result = nil
+        }
+        return await finish(
+            result, output: output, job: job,
+            profile: profile, sourceDuration: source.duration
+        )
     }
 
-    func cancelConversion() {
-        process?.cancel()
-        conversionStatus = "Cancelling…"
-    }
-
-    private func apply(_ update: ProgressUpdate, duration: Double?, job: Job) {
+    private func apply(_ update: ProgressUpdate, duration: Double?) {
         if let time = update.outTimeSeconds { lastOutTime = time }
         if let speed = update.speed { lastSpeed = speed }
+        var itemRatio = 0.0
         if let duration, duration > 0, let time = lastOutTime {
-            conversionProgress = max(0, min(1, time / duration))
+            itemRatio = max(0, min(1, time / duration))
         }
-        job.progress = conversionProgress
-        var parts = ["\(Int(conversionProgress * 100))%"]
+        conversionProgress = (Double(batchDone) + itemRatio) / Double(max(batchTotal, 1))
+        currentJob?.progress = itemRatio
+
+        var parts = ["\(Int(itemRatio * 100))%"]
         if let speed = lastSpeed, speed > 0 { parts.append(String(format: "%.2f×", speed)) }
-        conversionStatus = "Converting… " + parts.joined(separator: " · ")
+        let index = min(batchDone + 1, batchTotal)
+        conversionStatus = "Converting \(index) of \(batchTotal) · "
+            + parts.joined(separator: " · ")
     }
 
-    private func finishConversion(
+    private func finish(
         _ result: TranscodeResult?, output: URL, job: Job,
         profile: TargetProfile, sourceDuration: Double?
-    ) async {
-        isConverting = false
+    ) async -> Bool {
+        currentJob = nil
         process = nil
-        conversionTask = nil
         if let started = conversionStartedAt {
             job.durationSeconds = Date.now.timeIntervalSince(started)
         }
@@ -242,20 +293,17 @@ final class AppModel {
                 profile: profile, output: facts, sourceDuration: sourceDuration
             )
             if problems.isEmpty {
-                conversionProgress = 1
                 job.progress = 1
                 job.state = .completed
-                conversionStatus = "Done: \(output.lastPathComponent)"
                 try? container.mainContext.save()
-                return
+                return true
             }
             try? FileManager.default.removeItem(at: output)
             job.state = .failed
             job.errorMessage = problems.joined(separator: " ")
-            conversionStatus = "Failed."
             conversionError = job.errorMessage
             try? container.mainContext.save()
-            return
+            return false
         }
 
         // Never leave a partial file that looks finished.
@@ -263,14 +311,23 @@ final class AppModel {
 
         if result?.cancelled == true {
             job.state = .cancelled
-            conversionStatus = "Cancelled."
         } else {
             let reason = result?.stderrTail ?? ""
             job.state = .failed
             job.errorMessage = reason.isEmpty ? "FFmpeg could not convert this file." : reason
-            conversionStatus = "Failed."
             conversionError = job.errorMessage
         }
+        try? container.mainContext.save()
+        return false
+    }
+
+    /// Records a source that could not even be planned (incompatible format).
+    private func recordFailure(_ source: MediaSummary, message: String, profile: TargetProfile) {
+        let job = Job(title: source.url.lastPathComponent)
+        job.codec = profile.id
+        job.state = .failed
+        job.errorMessage = message
+        container.mainContext.insert(job)
         try? container.mainContext.save()
     }
 

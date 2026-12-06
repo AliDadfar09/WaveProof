@@ -112,12 +112,30 @@ private func command(
     FileManager.default.createFile(atPath: media.path, contents: Data())
     let profile = Profiles.byID("mp4-h264")!
 
-    let first = Transcode.outputURL(source: media, profile: profile)
+    let first = try #require(Transcode.outputURL(source: media, profile: profile))
     #expect(first.lastPathComponent == "clip.mp4")
 
     FileManager.default.createFile(atPath: first.path, contents: Data())
-    let second = Transcode.outputURL(source: media, profile: profile)
+    let second = try #require(Transcode.outputURL(source: media, profile: profile))
     #expect(second.lastPathComponent == "clip (1).mp4")
+}
+
+@Test func honoursTheExistingFilePolicy() throws {
+    let dir = FileManager.default.temporaryDirectory.appending(path: "Out-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let media = dir.appending(path: "clip.mkv")
+    FileManager.default.createFile(atPath: media.path, contents: Data())
+    let profile = Profiles.byID("mp4-h264")!
+    let existing = dir.appending(path: "clip.mp4")
+    FileManager.default.createFile(atPath: existing.path, contents: Data())
+
+    #expect(Transcode.outputURL(source: media, profile: profile, policy: .skip) == nil)
+    #expect(Transcode.outputURL(source: media, profile: profile, policy: .replace)?.lastPathComponent
+        == "clip.mp4")
+    #expect(Transcode.outputURL(source: media, profile: profile, policy: .rename)?.lastPathComponent
+        == "clip (1).mp4")
 }
 
 @Test func neverWritesOverTheSource() throws {
@@ -129,6 +147,6 @@ private func command(
     FileManager.default.createFile(atPath: media.path, contents: Data())
     let wav = Profiles.byID("wav")!
 
-    let output = Transcode.outputURL(source: media, profile: wav)
+    let output = try #require(Transcode.outputURL(source: media, profile: wav))
     #expect(output.lastPathComponent == "clip (converted).wav")
 }

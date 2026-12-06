@@ -98,7 +98,7 @@ Acceptance:
 - [snap] The status line says "Converting 3 of 8" and the bar tracks the batch.
 - [self] Each Source gets its own Job in the Queue.
 - [unit] One failed Source does not stop the rest.
-Status: todo
+Status: done
 
 ### S-010 Handle existing Outputs
 As the user, I choose what happens when the Output already exists: Keep Both, Replace, or Skip.
@@ -106,7 +106,7 @@ Screens: convert
 Acceptance:
 - [unit] Keep Both writes "name (1).ext"; Replace overwrites; Skip leaves the file alone.
 - [snap] Skipped rows show "exists, skipped".
-Status: todo
+Status: done
 
 ### S-011 Retry failed Jobs
 As the user, I select a failed Job in the Queue and press Retry Failed.
