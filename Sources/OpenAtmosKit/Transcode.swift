@@ -171,6 +171,8 @@ public struct TranscodeSettings: Hashable, Sendable, Codable {
     public var keepSubtitles: Bool
     public var keepMetadata: Bool
     public var audioTracks: String
+    /// EBU R128 target in LUFS ("off", "-14", "-16", "-18", "-23").
+    public var loudness: String
 
     public init(
         quality: Int = 60,
@@ -180,7 +182,8 @@ public struct TranscodeSettings: Hashable, Sendable, Codable {
         speed: Speed = .balanced,
         keepSubtitles: Bool = true,
         keepMetadata: Bool = true,
-        audioTracks: String = "first"
+        audioTracks: String = "first",
+        loudness: String = "off"
     ) {
         self.quality = quality
         self.audioBitrate = audioBitrate
@@ -190,6 +193,28 @@ public struct TranscodeSettings: Hashable, Sendable, Codable {
         self.keepSubtitles = keepSubtitles
         self.keepMetadata = keepMetadata
         self.audioTracks = audioTracks
+        self.loudness = loudness
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case quality, audioBitrate, channels, frameRate, speed
+        case keepSubtitles, keepMetadata, audioTracks, loudness
+    }
+
+    /// Reads old preset files, which predate newer fields like loudness.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            quality: try values.decodeIfPresent(Int.self, forKey: .quality) ?? 60,
+            audioBitrate: try values.decodeIfPresent(Int.self, forKey: .audioBitrate) ?? 0,
+            channels: try values.decodeIfPresent(ChannelTarget.self, forKey: .channels) ?? .source,
+            frameRate: try values.decodeIfPresent(String.self, forKey: .frameRate) ?? "source",
+            speed: try values.decodeIfPresent(Speed.self, forKey: .speed) ?? .balanced,
+            keepSubtitles: try values.decodeIfPresent(Bool.self, forKey: .keepSubtitles) ?? true,
+            keepMetadata: try values.decodeIfPresent(Bool.self, forKey: .keepMetadata) ?? true,
+            audioTracks: try values.decodeIfPresent(String.self, forKey: .audioTracks) ?? "first",
+            loudness: try values.decodeIfPresent(String.self, forKey: .loudness) ?? "off"
+        )
     }
 }
 
@@ -355,6 +380,33 @@ public enum Transcode {
         )
     }
 
+    /// The loudnorm target in LUFS, or nil when loudness is off.
+    public static func loudnormTarget(_ loudness: String) -> String? {
+        ["-14", "-16", "-18", "-23"].contains(loudness) ? loudness : nil
+    }
+
+    /// The output size when it can be known before encoding, in bytes.
+    /// Quality-based video has no honest estimate, so it returns nil.
+    public static func estimatedSize(
+        profile: TargetProfile,
+        settings: TranscodeSettings,
+        facts: SourceFacts,
+        duration: Double?,
+        sourceSize: Int?
+    ) -> Int? {
+        guard let duration, duration > 0 else { return nil }
+        if !profile.isVideo {
+            if let bitrate = audioBitrate(profile: profile, settings: settings), !profile.isLossless {
+                return Int(Double(bitrate) / 8 * duration)
+            }
+            return nil
+        }
+        if profile.isRemux {
+            return sourceSize
+        }
+        return nil
+    }
+
     /// A short human summary of a format plus settings, for preset rows.
     public static func describe(_ profile: TargetProfile, _ settings: TranscodeSettings) -> String {
         var parts = [profile.label]
@@ -445,6 +497,9 @@ public enum Transcode {
                 }
                 if let bitrate = audioBitrate(profile: profile, settings: settings), !profile.isLossless {
                     cmd += ["-b:a", "\(bitrate)"]
+                }
+                if let target = loudnormTarget(settings.loudness) {
+                    cmd += ["-af", "loudnorm=I=\(target):TP=-1.5:LRA=11"]
                 }
                 if codec == "truehd" {
                     cmd += ["-strict", "experimental"]

@@ -223,6 +223,13 @@ struct JobDetail: View {
                             .textSelection(.enabled)
                     }
                 }
+                if let qc = job.qcReport {
+                    Section("QC") {
+                        Text(qc)
+                            .font(.system(.caption, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
+                }
             }
             .formStyle(.grouped)
         } else {

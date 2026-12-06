@@ -209,7 +209,7 @@ struct OutputSection: View {
     @State private var choosingFolder = false
     @State private var savingPreset = false
     @State private var presetName = ""
-    @State private var confirmingDownmix = false
+    @State private var confirming = false
 
     var body: some View {
         Section("Output") {
@@ -279,6 +279,37 @@ struct OutputSection: View {
                             Text(target.title).tag(target)
                         }
                     }
+
+                    Picker("Loudness", selection: $model.settings.loudness) {
+                        Text("Off").tag("off")
+                        Text("−14 LUFS · streaming").tag("-14")
+                        Text("−16 LUFS · podcast").tag("-16")
+                        Text("−18 LUFS").tag("-18")
+                        Text("−23 LUFS · broadcast").tag("-23")
+                    }
+
+                    HStack(spacing: Space.sm) {
+                        if let reading = model.loudnessReadings[source.id] {
+                            Text(String(
+                                format: "Source: %.1f LUFS · TP %.1f dB",
+                                reading.integrated, reading.truePeak
+                            ))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                        } else if model.measuringLoudness.contains(source.id) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Measuring…")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Button("Measure Source Loudness") {
+                                model.measureLoudness(of: source)
+                            }
+                            .font(.caption)
+                        }
+                    }
                 }
 
                 if let plan {
@@ -300,6 +331,15 @@ struct OutputSection: View {
                         .foregroundStyle(.red)
                 }
 
+                if let estimate = Transcode.estimatedSize(
+                    profile: profile, settings: model.settings, facts: facts,
+                    duration: source.duration, sourceSize: source.size
+                ) {
+                    Label("About \(MediaDisplay.bytes(estimate))", systemImage: "scalemass")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Text(profile.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -313,8 +353,8 @@ struct OutputSection: View {
 
             HStack(spacing: Space.sm) {
                 Button(convertTitle) {
-                    if plan?.needsDownmixConfirmation == true {
-                        confirmingDownmix = true
+                    if needsConfirmation {
+                        confirming = true
                     } else {
                         model.convert()
                     }
@@ -324,17 +364,13 @@ struct OutputSection: View {
                     model.isConverting || model.selectedProfile == nil
                         || model.sources.isEmpty || compatibilityProblem != nil
                 )
-                .confirmationDialog(
-                    "Downmix to \(plan?.channels ?? 0) channels?",
-                    isPresented: $confirmingDownmix
-                ) {
-                    Button("Downmix and Convert") { model.convert(confirmDownmix: true) }
+                .confirmationDialog(confirmationTitle, isPresented: $confirming) {
+                    Button("Convert Anyway") {
+                        model.convert(confirmDownmix: true, confirmAudioLoss: true)
+                    }
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(
-                        "The source has \(source.audio?.channels ?? 0) channels. "
-                            + "The chosen format keeps \(plan?.channels ?? 0)."
-                    )
+                    Text(confirmationMessage)
                 }
                 if model.isConverting {
                     Button("Cancel") { model.cancelConversion() }
@@ -403,5 +439,41 @@ struct OutputSection: View {
             return "This source has no audio stream to convert."
         }
         return nil
+    }
+
+    /// True when the chosen format carries Atmos away from the source.
+    private var losesAtmos: Bool {
+        guard let profile = model.selectedProfile else { return false }
+        return source.hasAtmos && profile.audioCodec != nil && profile.audioCodec != "copy"
+    }
+
+    /// A downmix or an Atmos loss needs an explicit yes.
+    private var needsConfirmation: Bool {
+        (plan?.needsDownmixConfirmation ?? false) || losesAtmos
+    }
+
+    private var confirmationTitle: String {
+        if (plan?.needsDownmixConfirmation ?? false) && losesAtmos {
+            return "Downmix and lose Atmos?"
+        }
+        if losesAtmos { return "Atmos will be lost. Convert anyway?" }
+        return "Downmix to \(plan?.channels ?? 0) channels?"
+    }
+
+    private var confirmationMessage: String {
+        var parts: [String] = []
+        if plan?.needsDownmixConfirmation == true {
+            parts.append(
+                "The source has \(source.audio?.channels ?? 0) channels; "
+                    + "the chosen format keeps \(plan?.channels ?? 0)."
+            )
+        }
+        if losesAtmos {
+            parts.append(
+                "The source carries Atmos, which "
+                    + "\(model.selectedProfile?.label ?? "this format") cannot keep."
+            )
+        }
+        return parts.joined(separator: " ")
     }
 }

@@ -188,6 +188,8 @@ enum SelfTest {
             recorded.contains { $0.state == .completed && $0.outputPath != nil }
                 && recorded.contains { $0.state == .failed && $0.errorMessage != nil }
         )
+        check("the output has a QC report", recorded.contains { $0.qcReport != nil })
+        check("loudness can be measured", Loudness.measure(ffmpeg: ffmpeg, url: wav) != nil)
 
         // Reopen the store from disk: history must survive a relaunch.
         if let fresh = try? ModelContainer(
