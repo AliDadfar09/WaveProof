@@ -188,6 +188,8 @@ struct OutputSection: View {
     @Bindable var model: AppModel
     let source: MediaSummary
     @State private var choosingFolder = false
+    @State private var savingPreset = false
+    @State private var presetName = ""
 
     var body: some View {
         Section("Output") {
@@ -290,6 +292,19 @@ struct OutputSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+            }
+
+            Button("Save as Preset…") {
+                presetName = ""
+                savingPreset = true
+            }
+            .disabled(model.selectedProfile == nil)
+            .alert("Save Preset", isPresented: $savingPreset) {
+                TextField("Name", text: $presetName)
+                Button("Save") { model.savePreset(named: presetName) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("An existing preset with the same name is replaced.")
             }
         }
     }

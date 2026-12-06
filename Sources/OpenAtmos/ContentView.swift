@@ -14,14 +14,16 @@ struct ContentView: View {
             Group {
                 switch model.sidebar ?? .convert {
                 case .convert: ConvertList()
-                case .queue, .presets: JobList(page: model.sidebar ?? .queue)
+                case .queue: JobList(page: .queue)
+                case .presets: PresetList()
                 }
             }
             .navigationSplitViewColumnWidth(min: 260, ideal: 320)
         } detail: {
             switch model.sidebar ?? .convert {
             case .convert: SourceDetail()
-            case .queue, .presets: JobDetail()
+            case .queue: JobDetail()
+            case .presets: PresetDetail()
             }
         }
         .task {
@@ -205,6 +207,111 @@ struct JobDetail: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .textSelection(.enabled)
+                    }
+                }
+            }
+            .formStyle(.grouped)
+        } else {
+            ContentUnavailableView("No Selection", systemImage: "sidebar.right")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+/// One row on the Presets page: a built-in recipe or a saved preset.
+struct PresetEntry: Identifiable {
+    let name: String
+    let profileID: String
+    let summary: String
+    let settings: TranscodeSettings
+    let isBuiltin: Bool
+    let stored: Preset?
+
+    var id: String { name }
+}
+
+/// Combines the built-in recipes with the saved ones, built-ins first.
+@MainActor
+private func presetEntries(_ stored: [Preset]) -> [PresetEntry] {
+    BuiltinPresets.all.map {
+        PresetEntry(name: $0.name, profileID: $0.profileID, summary: $0.summary,
+                    settings: $0.settings, isBuiltin: true, stored: nil)
+    } + stored.map {
+        PresetEntry(name: $0.name, profileID: $0.profileID, summary: $0.summary,
+                    settings: $0.settings, isBuiltin: false, stored: $0)
+    }
+}
+
+struct PresetList: View {
+    @Environment(AppModel.self) private var model
+    @Query(sort: \Preset.createdAt) private var presets: [Preset]
+
+    var body: some View {
+        @Bindable var model = model
+        List(presetEntries(presets), selection: $model.selectedPreset) { entry in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.name)
+                    .lineLimit(1)
+                Text(entry.summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .padding(.vertical, 2)
+            .tag(entry.id)
+        }
+        .navigationTitle("Presets")
+    }
+}
+
+struct PresetDetail: View {
+    @Environment(AppModel.self) private var model
+    @Query private var presets: [Preset]
+    @State private var confirmingDelete = false
+
+    private var entry: PresetEntry? {
+        presetEntries(presets).first { $0.name == model.selectedPreset }
+    }
+
+    var body: some View {
+        if let entry {
+            Form {
+                Section("Preset") {
+                    LabeledContent("Name", value: entry.name)
+                    LabeledContent("Kind", value: entry.isBuiltin ? "Built-in" : "Saved")
+                    LabeledContent(
+                        "Format",
+                        value: Profiles.byID(entry.profileID)?.label ?? entry.profileID
+                    )
+                    Text(entry.summary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    Button("Use This Preset") {
+                        model.applyPreset(
+                            name: entry.name,
+                            profileID: entry.profileID,
+                            settings: entry.settings
+                        )
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    if let stored = entry.stored {
+                        Button("Delete", role: .destructive) {
+                            confirmingDelete = true
+                        }
+                        .confirmationDialog(
+                            "Delete “\(entry.name)”?",
+                            isPresented: $confirmingDelete
+                        ) {
+                            Button("Delete", role: .destructive) {
+                                model.deletePreset(stored)
+                            }
+                        } message: {
+                            Text("The preset is removed. Converted files are not touched.")
+                        }
                     }
                 }
             }

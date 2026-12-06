@@ -30,6 +30,28 @@ final class Job {
     }
 }
 
+/// A saved format plus settings, shown on the Presets page.
+@Model
+final class Preset {
+    var name: String
+    var profileID: String
+    var summary: String
+    /// TranscodeSettings as JSON, so the model stays a flat row.
+    var settingsData: Data
+    var createdAt: Date = Date.now
+
+    var settings: TranscodeSettings {
+        (try? JSONDecoder().decode(TranscodeSettings.self, from: settingsData)) ?? TranscodeSettings()
+    }
+
+    init(name: String, profileID: String, summary: String, settings: TranscodeSettings) {
+        self.name = name
+        self.profileID = profileID
+        self.summary = summary
+        self.settingsData = (try? JSONEncoder().encode(settings)) ?? Data()
+    }
+}
+
 /// The sidebar pages. Snapshot mode walks through every case.
 enum SidebarPage: String, CaseIterable, Identifiable {
     case convert, queue, presets
@@ -73,6 +95,8 @@ final class AppModel {
     }()
     var selectedProfileID: String = "mp4-h264"
     var settings = TranscodeSettings()
+    /// The preset selected on the Presets page, by name.
+    var selectedPreset: String?
     /// Where outputs go. nil means next to each source. Survives relaunch.
     var outputDirectory: URL? {
         didSet {
@@ -332,6 +356,43 @@ final class AppModel {
         job.errorMessage = message
         container.mainContext.insert(job)
         try? container.mainContext.save()
+    }
+
+    // MARK: - Presets
+
+    /// Saves the current format and settings under a name. An existing preset
+    /// with the same name is replaced, never duplicated.
+    func savePreset(named name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let profile = selectedProfile else { return }
+        let context = container.mainContext
+        let summary = Transcode.describe(profile, settings)
+        let existing = (try? context.fetch(FetchDescriptor<Preset>()))?.first { $0.name == trimmed }
+        if let preset = existing {
+            preset.profileID = profile.id
+            preset.summary = summary
+            preset.settingsData = (try? JSONEncoder().encode(settings)) ?? preset.settingsData
+        } else {
+            context.insert(
+                Preset(name: trimmed, profileID: profile.id, summary: summary, settings: settings)
+            )
+        }
+        try? context.save()
+        selectedPreset = trimmed
+    }
+
+    /// Loads a preset into the Convert page and shows it.
+    func applyPreset(name: String, profileID: String, settings presetSettings: TranscodeSettings) {
+        selectedProfileID = profileID
+        settings = presetSettings
+        selectedPreset = name
+        sidebar = .convert
+    }
+
+    func deletePreset(_ preset: Preset) {
+        container.mainContext.delete(preset)
+        try? container.mainContext.save()
+        if selectedPreset == preset.name { selectedPreset = nil }
     }
 
     // MARK: - Queue actions

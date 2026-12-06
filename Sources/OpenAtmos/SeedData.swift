@@ -57,6 +57,22 @@ enum SeedData {
         }
         try? context.save()
 
+        // Sample presets, the same ones a person could save from Convert.
+        if ((try? context.fetchCount(FetchDescriptor<Preset>())) ?? 0) == 0 {
+            let saved: [(String, String, TranscodeSettings)] = [
+                ("Podcast · MP3 320", "mp3", TranscodeSettings(channels: .stereo)),
+                ("Surround master · AC-3", "ac3-51",
+                 TranscodeSettings(audioBitrate: 640_000, channels: .surround)),
+            ]
+            for (name, profileID, settings) in saved {
+                let summary = Profiles.byID(profileID).map { Transcode.describe($0, settings) } ?? ""
+                context.insert(
+                    Preset(name: name, profileID: profileID, summary: summary, settings: settings)
+                )
+            }
+            try? context.save()
+        }
+
         // Sample Sources so the Convert page shows real rows. Every one is
         // something a person can add themselves.
         if model.sources.isEmpty {

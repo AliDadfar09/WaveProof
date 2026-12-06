@@ -76,7 +76,10 @@ enum Store {
 
     static func makeContainer() -> ModelContainer {
         do {
-            return try ModelContainer(for: Job.self, configurations: ModelConfiguration(url: url))
+            return try ModelContainer(
+                for: Job.self, Preset.self,
+                configurations: ModelConfiguration(url: url)
+            )
         } catch {
             fatalError("Could not open the database at \(url.path): \(error)")
         }
