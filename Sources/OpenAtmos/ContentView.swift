@@ -27,6 +27,7 @@ struct ContentView: View {
             }
         }
         .task {
+            BridgeServer.model = model
             SeedData.insertIfRequested(into: model)
             SelfTest.runIfRequested(model: model)
             Snapshot.runIfRequested(model: model, openSettings: openSettings)

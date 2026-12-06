@@ -464,6 +464,37 @@ final class AppModel {
         if selectedPreset == preset.name { selectedPreset = nil }
     }
 
+    // MARK: - CLI
+
+    /// The text answer for a CLI or MCP command.
+    func cliText(for command: CLICommand) -> String {
+        switch command {
+        case .list:
+            let jobs = (try? container.mainContext.fetch(FetchDescriptor<Job>())) ?? []
+            guard !jobs.isEmpty else { return "No conversions yet." }
+            return jobs.map { job in
+                let time = job.durationSeconds.map { String(format: "%.1fs", $0) } ?? "-"
+                return "\(job.state.title)  \(job.title)  \(job.codec ?? "-")  \(time)"
+            }.joined(separator: "\n")
+        case .presets:
+            let saved = (try? container.mainContext.fetch(FetchDescriptor<Preset>())) ?? []
+            return (BuiltinPresets.all.map { "\($0.name) (built-in)" }
+                + saved.map { "\($0.name) (saved)" })
+                .joined(separator: "\n")
+        case .convert(let paths, let format):
+            let sources = paths.compactMap { try? MediaProbe.analyze($0) }
+            guard !sources.isEmpty else { return "Could not read any of those files." }
+            guard let profile = format.flatMap(Profiles.byID) ?? selectedProfile else {
+                return "No format is available."
+            }
+            sidebar = .convert
+            convert(sources, profile: profile)
+            return "Converting \(sources.count) file(s) to \(profile.label)."
+        case .mcp, .help:
+            return CLIArguments.usage
+        }
+    }
+
     // MARK: - Queue actions
 
     /// Switches the sidebar to a page (menu commands).
