@@ -45,9 +45,57 @@ enum SelfTest {
                     && !MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.txt"))
             )
             check("durations are formatted", MediaDisplay.duration(75) == "1:15")
+            checkRealConversion()
 
             print(failures == 0 ? "SELFTEST PASS \(count) checks" : "SELFTEST FAIL \(failures) of \(count) checks")
             finish(code: failures == 0 ? 0 : 1)
+        }
+    }
+
+    /// End to end: FFmpeg makes a one-second tone, our command builder and
+    /// process runner convert it to FLAC, and the output must exist.
+    private static func checkRealConversion() {
+        guard let ffmpeg = FFmpeg.ffmpegPath, let profile = Profiles.byID("flac") else {
+            print("SKIP real conversion (no FFmpeg)")
+            return
+        }
+        let dir = FileManager.default.temporaryDirectory
+            .appending(path: "OpenAtmos-selftest-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let wav = dir.appending(path: "tone.wav")
+
+        let make = Process()
+        make.executableURL = URL(fileURLWithPath: ffmpeg)
+        make.arguments = [
+            "-hide_banner", "-loglevel", "error", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+            "-ac", "2", wav.path,
+        ]
+        make.standardOutput = FileHandle.nullDevice
+        make.standardError = FileHandle.nullDevice
+        guard (try? make.run()) != nil else {
+            check("FFmpeg can create a test tone", false)
+            return
+        }
+        make.waitUntilExit()
+        check("FFmpeg can create a test tone", make.terminationStatus == 0)
+
+        let output = Transcode.outputURL(source: wav, profile: profile)
+        do {
+            let command = try Transcode.buildCommand(
+                ffmpeg: ffmpeg, source: wav, output: output, profile: profile,
+                settings: TranscodeSettings(),
+                facts: SourceFacts(hasVideo: false, hasAudio: true, audioChannels: 2)
+            )
+            let result = try TranscodeProcess().run(command) { _ in }
+            check(
+                "a real WAV converts to FLAC",
+                result.exitCode == 0 && FileManager.default.fileExists(atPath: output.path),
+                result.stderrTail
+            )
+        } catch {
+            check("a real WAV converts to FLAC", false, "\(error)")
         }
     }
 
