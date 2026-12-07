@@ -1,0 +1,21 @@
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show the toolchain
+        run: swift --version
+
+      - name: Build
+        run: swift build -c release --scratch-path "$RUNNER_TEMP/build"
+
+      - name: Unit tests
+        run: swift test --scratch-path "$RUNNER_TEMP/test-build"
