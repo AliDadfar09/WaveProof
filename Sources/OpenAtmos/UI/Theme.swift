@@ -96,6 +96,10 @@ enum Palette {
     static var accent: Color { ThemeStore.shared.theme.accent }
     static var accentText: Color { ThemeStore.shared.theme.accentText }
     static var onAccent: Color { ThemeStore.shared.theme.onAccent }
+    /// The transport amber: the one signal color, for the Convert action.
+    static var signal: Color { Color(light: 0xB26A00, dark: 0xE0A458) }
+    /// Text and symbols drawn on a `signal` fill.
+    static var onSignal: Color { Color(light: 0xFFFFFF, dark: 0x17110A) }
 }
 
 extension View {
