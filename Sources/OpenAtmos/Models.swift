@@ -86,6 +86,10 @@ final class AppModel {
     /// Media added on the Convert page, analyzed but not converted yet.
     var sources: [MediaSummary] = []
     var selectedSource: MediaSummary.ID?
+    /// The source currently shown in the inspector.
+    var selectedSourceSummary: MediaSummary? {
+        sources.first { $0.id == selectedSource }
+    }
     /// Files that could not be read, shown once in an alert.
     var probeFailures: [String] = []
 

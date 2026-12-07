@@ -69,13 +69,6 @@ struct ConvertList: View {
                 model.wantsAddMedia = false
             }
         }
-        .navigationTitle("Convert")
-        .toolbar {
-            ToolbarItem {
-                Button("Add Files…", systemImage: "plus") { importing = true }
-                    .help("Add media files or a folder (⌘O)")
-            }
-        }
         .alert(
             "Some Files Could Not Be Read",
             isPresented: Binding(
@@ -281,7 +274,6 @@ struct OutputSection: View {
     @State private var choosingFolder = false
     @State private var savingPreset = false
     @State private var presetName = ""
-    @State private var confirming = false
 
     var body: some View {
         Section("Output") {
@@ -424,32 +416,6 @@ struct OutputSection: View {
                 }
             }
 
-            HStack(spacing: Space.sm) {
-                Button(convertTitle) {
-                    if needsConfirmation {
-                        confirming = true
-                    } else {
-                        model.convert()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(
-                    model.isConverting || model.selectedProfile == nil
-                        || model.sources.isEmpty || compatibilityProblem != nil
-                )
-                .confirmationDialog(confirmationTitle, isPresented: $confirming) {
-                    Button("Convert Anyway") {
-                        model.convert(confirmDownmix: true, confirmAudioLoss: true)
-                    }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text(confirmationMessage)
-                }
-                if model.isConverting {
-                    Button("Cancel") { model.cancelConversion() }
-                }
-            }
-
             if model.isConverting || !model.conversionStatus.isEmpty {
                 ProgressView(value: model.conversionProgress)
                 Text(model.conversionStatus)
@@ -479,21 +445,9 @@ struct OutputSection: View {
         }
     }
 
-    private var convertTitle: String {
-        let count = model.sources.count
-        return count > 1 ? "Convert \(count) Files" : "Convert"
-    }
-
     /// What the selected file really contains, for the plan.
     private var facts: SourceFacts {
-        SourceFacts(
-            hasVideo: source.video != nil,
-            hasAudio: source.audio != nil,
-            hasSubtitles: source.streams.contains { $0.codecType == "subtitle" },
-            audioChannels: source.audio?.channels,
-            audioSampleRate: source.audioSampleRate,
-            hasAtmos: source.hasAtmos
-        )
+        source.sourceFacts
     }
 
     /// The disclosed changes and warnings for the current format.
@@ -522,40 +476,37 @@ struct OutputSection: View {
         }
         return nil
     }
+}
 
-    /// True when the chosen format carries Atmos away from the source.
-    private var losesAtmos: Bool {
-        guard let profile = model.selectedProfile else { return false }
-        return source.hasAtmos && profile.audioCodec != nil && profile.audioCodec != "copy"
-    }
+/// The warning the transport button shows before it converts: a downmix or
+/// an Atmos loss always needs an explicit yes.
+struct ConvertPrompt {
+    var needsConfirmation = false
+    var title = ""
+    var message = ""
 
-    /// A downmix or an Atmos loss needs an explicit yes.
-    private var needsConfirmation: Bool {
-        (plan?.needsDownmixConfirmation ?? false) || losesAtmos
-    }
+    init(plan: TranscodePlan?, profile: TargetProfile?, source: MediaSummary?) {
+        guard let source else { return }
+        let downmix = plan?.needsDownmixConfirmation ?? false
+        let atmos = profile.map { profile in
+            source.hasAtmos && profile.audioCodec != nil && profile.audioCodec != "copy"
+        } ?? false
+        needsConfirmation = downmix || atmos
 
-    private var confirmationTitle: String {
-        if (plan?.needsDownmixConfirmation ?? false) && losesAtmos {
-            return "Downmix and lose Atmos?"
-        }
-        if losesAtmos { return "Atmos will be lost. Convert anyway?" }
-        return "Downmix to \(plan?.channels ?? 0) channels?"
-    }
-
-    private var confirmationMessage: String {
         var parts: [String] = []
-        if plan?.needsDownmixConfirmation == true {
+        if downmix {
+            let channels = plan?.channels ?? 0
+            title = atmos ? "Downmix and lose Atmos?" : "Downmix to \(channels) channels?"
             parts.append(
-                "The source has \(source.audio?.channels ?? 0) channels; "
-                    + "the chosen format keeps \(plan?.channels ?? 0)."
+                "The source has \(source.audio?.channels ?? 0) channels; the chosen format keeps \(channels)."
             )
         }
-        if losesAtmos {
+        if atmos {
+            if !downmix { title = "Atmos will be lost. Convert anyway?" }
             parts.append(
-                "The source carries Atmos, which "
-                    + "\(model.selectedProfile?.label ?? "this format") cannot keep."
+                "The source carries Atmos, which \(profile?.label ?? "this format") cannot keep."
             )
         }
-        return parts.joined(separator: " ")
+        message = parts.joined(separator: " ")
     }
 }

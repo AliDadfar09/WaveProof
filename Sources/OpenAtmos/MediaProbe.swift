@@ -121,6 +121,18 @@ nonisolated struct MediaSummary: Identifiable, Hashable, Sendable {
         streams.contains { ($0.profile ?? "").lowercased().contains("atmos") }
     }
 
+    /// The facts the planner and the command builder read.
+    var sourceFacts: SourceFacts {
+        SourceFacts(
+            hasVideo: video != nil,
+            hasAudio: audio != nil,
+            hasSubtitles: streams.contains { $0.codecType == "subtitle" },
+            audioChannels: audio?.channels,
+            audioSampleRate: audioSampleRate,
+            hasAtmos: hasAtmos
+        )
+    }
+
     var isHDR: Bool {
         guard let transfer = video?.colorTransfer?.lowercased() else { return false }
         return transfer == "smpte2084" || transfer == "arib-std-b67"

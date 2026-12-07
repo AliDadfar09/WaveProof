@@ -6,25 +6,14 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
+    @State private var confirming = false
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-        } content: {
-            Group {
-                switch model.sidebar ?? .convert {
-                case .convert: ConvertList()
-                case .queue: JobList(page: .queue)
-                case .presets: PresetList()
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 260, ideal: 320)
-        } detail: {
-            switch model.sidebar ?? .convert {
-            case .convert: SourceDetail()
-            case .queue: JobDetail()
-            case .presets: PresetDetail()
-            }
+        VStack(spacing: 0) {
+            topBar
+            page
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            dock
         }
         .task {
             BridgeServer.model = model
@@ -43,39 +32,158 @@ struct ContentView: View {
         .onOpenURL { url in
             model.handle(url)
         }
-    }
-
-    private var sidebar: some View {
-        @Bindable var model = model
-        return VStack(spacing: 0) {
-            brandHeader
-            List(SidebarPage.allCases, selection: $model.sidebar) { page in
-                Label(page.title, systemImage: page.symbol)
-                    .tag(page)
+        .confirmationDialog(prompt.title, isPresented: $confirming) {
+            Button("Convert Anyway") {
+                model.convert(confirmDownmix: true, confirmAudioLoss: true)
             }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(prompt.message)
         }
-        .navigationSplitViewColumnWidth(min: 180, ideal: 212)
     }
 
-    /// The app mark at the top of the sidebar, so the column says whose it is.
-    private var brandHeader: some View {
+    // MARK: - Shell
+
+    /// A slim toolbar: brand next to the traffic lights, actions on the right.
+    private var topBar: some View {
         HStack(spacing: Space.sm) {
+            Spacer()
+                .frame(width: 64)
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
-                .frame(width: 24, height: 24)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("OpenAtmos")
-                    .font(.headline)
-                Text("STUDIO")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .tracking(1.4)
-            }
+                .frame(width: 20, height: 20)
+            Text("OpenAtmos")
+                .font(.system(size: 13, weight: .semibold))
+            Text("STUDIO")
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(1.4)
+                .foregroundStyle(.secondary)
             Spacer()
+            Button {
+                model.sidebar = .convert
+                model.wantsAddMedia = true
+            } label: {
+                Label("Add Media", systemImage: "plus")
+            }
+            .controlSize(.small)
+            .help("Add media files or a folder (⌘O)")
         }
-        .padding(.horizontal, Space.md)
-        .padding(.top, Space.sm)
-        .padding(.bottom, Space.xs)
+        .padding(.horizontal, Space.lg)
+        .frame(height: 52)
+        .background(.bar)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color(nsColor: .separatorColor))
+                .frame(height: 1)
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        switch model.sidebar ?? .convert {
+        case .convert:
+            HStack(spacing: 0) {
+                ConvertList()
+                Divider()
+                SourceDetail()
+                    .frame(width: 420)
+            }
+        case .queue:
+            HStack(spacing: 0) {
+                JobList(page: .queue)
+                Divider()
+                JobDetail()
+                    .frame(width: 420)
+            }
+        case .presets:
+            HStack(spacing: 0) {
+                PresetList()
+                Divider()
+                PresetDetail()
+                    .frame(width: 460)
+            }
+        }
+    }
+
+    // MARK: - Dock
+
+    /// The transport deck: navigation and the one Convert action, floating
+    /// at the bottom instead of a sidebar.
+    private var dock: some View {
+        HStack(spacing: Space.xl) {
+            dockPage(.queue, symbol: "list.bullet")
+            dockPage(.presets, symbol: "square.stack.3d.up")
+            convertButton
+            dockAction(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
+            dockAction(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
+        }
+        .padding(.horizontal, Space.xl)
+        .padding(.vertical, Space.sm)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
+        .padding(.bottom, Space.lg)
+    }
+
+    private func dockPage(_ page: SidebarPage, symbol: String) -> some View {
+        let active = (model.sidebar ?? .convert) == page
+        return Button {
+            model.sidebar = page
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(active ? Palette.signal : Color.secondary)
+                .frame(width: 40, height: 40)
+                .background(active ? Palette.signal.opacity(0.16) : Color.clear, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .help(page.title)
+    }
+
+    private func dockAction(symbol: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.secondary)
+                .frame(width: 40, height: 40)
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+
+    /// The amber transport button: convert, or stop while converting.
+    private var convertButton: some View {
+        Button {
+            if model.isConverting {
+                model.cancelConversion()
+            } else if prompt.needsConfirmation {
+                confirming = true
+            } else {
+                model.convert()
+            }
+        } label: {
+            Image(systemName: model.isConverting ? "stop.fill" : "play.fill")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Palette.onSignal)
+                .frame(width: 64, height: 64)
+                .background(Palette.signal, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(
+            !model.isConverting && (model.sources.isEmpty || model.selectedProfile == nil)
+        )
+        .help(model.isConverting ? "Cancel the conversion" : "Convert the media in the list")
+    }
+
+    /// What the transport button will warn about before converting.
+    private var prompt: ConvertPrompt {
+        let source = model.selectedSourceSummary
+        let profile = model.selectedProfile
+        let plan = source.flatMap { source in
+            profile.map { profile in
+                Transcode.plan(profile: profile, settings: model.settings, facts: source.sourceFacts)
+            }
+        }
+        return ConvertPrompt(plan: plan, profile: profile, source: source)
     }
 }
 
@@ -96,7 +204,7 @@ struct JobList: View {
                         Button("Retry Failed") { model.retry(job) }
                     }
                     Button("Convert Again") { model.convertAgain(job) }
-                    Button("Show in Finder") { reveal(job) }
+                    Button("Show in Finder") { revealInFinder(job) }
                         .disabled(job.outputPath == nil)
                     Divider()
                     Button("Delete", role: .destructive) { context.delete(job) }
@@ -113,42 +221,10 @@ struct JobList: View {
                 }
             }
         }
-        .navigationTitle(page.title)
-        .toolbar {
-            ToolbarItemGroup {
-                Button("Retry Failed", systemImage: "arrow.clockwise") {
-                    if let job = selectedJob { model.retry(job) }
-                }
-                .disabled(selectedJob?.state != .failed)
-                .help("Run the selected failed job again")
-
-                Button("Convert Again", systemImage: "arrow.uturn.backward") {
-                    if let job = selectedJob { model.convertAgain(job) }
-                }
-                .disabled(selectedJob == nil)
-                .help("Send the selected job's source back to Convert")
-
-                Button("Show in Finder", systemImage: "folder") {
-                    if let job = selectedJob { reveal(job) }
-                }
-                .disabled(selectedJob?.outputPath == nil)
-                .help("Show the output file in Finder")
-            }
-        }
     }
 
     private var selectedJob: Job? {
         jobs.first { $0.id == model.selection }
-    }
-
-    private func reveal(_ job: Job) {
-        guard let output = job.outputPath else { return }
-        let url = URL(fileURLWithPath: output)
-        if FileManager.default.fileExists(atPath: output) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        } else if FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) {
-            NSWorkspace.shared.open(url.deletingLastPathComponent())
-        }
     }
 }
 
@@ -224,6 +300,13 @@ struct JobDetail: View {
     var body: some View {
         if let job = jobs.first(where: { $0.id == model.selection }) {
             Form {
+                Section("Actions") {
+                    Button("Retry Failed") { model.retry(job) }
+                        .disabled(job.state != .failed)
+                    Button("Convert Again") { model.convertAgain(job) }
+                    Button("Show in Finder") { revealInFinder(job) }
+                        .disabled(job.outputPath == nil)
+                }
                 Section("Job") {
                     LabeledContent("Source", value: job.title)
                     if let codec = job.codec, let profile = Profiles.byID(codec) {
@@ -320,7 +403,6 @@ struct PresetList: View {
             .padding(.vertical, 2)
             .tag(entry.id)
         }
-        .navigationTitle("Presets")
     }
 }
 
@@ -405,5 +487,16 @@ struct LogSheet: View {
         }
         .padding(Space.xl)
         .frame(width: 640, height: 420)
+    }
+}
+
+/// Selects the job's output in Finder, or opens its folder when it is gone.
+func revealInFinder(_ job: Job) {
+    guard let output = job.outputPath else { return }
+    let url = URL(fileURLWithPath: output)
+    if FileManager.default.fileExists(atPath: output) {
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    } else if FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) {
+        NSWorkspace.shared.open(url.deletingLastPathComponent())
     }
 }
