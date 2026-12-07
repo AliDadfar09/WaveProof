@@ -4,6 +4,13 @@ All notable changes to OpenAtmos are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+
+- The sidebar is replaced by the Transport Deck: a bottom dock for Convert,
+  Queue, and Presets, with the primary Convert action in the dock.
+
 ## [1.0.0] - 2026-12-07
 
 First release.
