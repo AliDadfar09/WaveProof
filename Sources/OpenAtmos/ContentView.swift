@@ -47,11 +47,35 @@ struct ContentView: View {
 
     private var sidebar: some View {
         @Bindable var model = model
-        return List(SidebarPage.allCases, selection: $model.sidebar) { page in
-            Label(page.title, systemImage: page.symbol)
-                .tag(page)
+        return VStack(spacing: 0) {
+            brandHeader
+            List(SidebarPage.allCases, selection: $model.sidebar) { page in
+                Label(page.title, systemImage: page.symbol)
+                    .tag(page)
+            }
         }
         .navigationSplitViewColumnWidth(min: 180, ideal: 212)
+    }
+
+    /// The app mark at the top of the sidebar, so the column says whose it is.
+    private var brandHeader: some View {
+        HStack(spacing: Space.sm) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("OpenAtmos")
+                    .font(.headline)
+                Text("STUDIO")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .tracking(1.4)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, Space.md)
+        .padding(.top, Space.sm)
+        .padding(.bottom, Space.xs)
     }
 }
 
@@ -148,11 +172,19 @@ struct JobRow: View {
             if job.state == .running || job.state == .queued {
                 ProgressView(value: job.progress)
                     .frame(width: 60)
+                Text("\(Int(job.progress * 100))%")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(width: 32, alignment: .trailing)
             }
             Text(job.state.title)
-                .font(.caption)
+                .font(.caption.weight(.medium))
                 .foregroundStyle(stateColor)
-                .frame(width: 64, alignment: .trailing)
+                .padding(.horizontal, Space.sm)
+                .padding(.vertical, 2)
+                .background(stateColor.opacity(0.14), in: Capsule())
+                .frame(width: 84, alignment: .trailing)
                 .help(job.errorMessage ?? job.state.title)
             Text(MediaDisplay.duration(job.durationSeconds))
                 .font(.caption)
@@ -271,8 +303,14 @@ struct PresetList: View {
         @Bindable var model = model
         List(presetEntries(presets), selection: $model.selectedPreset) { entry in
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
-                    .lineLimit(1)
+                HStack(spacing: Space.sm) {
+                    Text(entry.name)
+                        .lineLimit(1)
+                    Spacer(minLength: Space.xs)
+                    Text(entry.isBuiltin ? "Built-in" : "Saved")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Text(entry.summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
