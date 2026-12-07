@@ -53,6 +53,7 @@ struct GlassTabBar: View {
     @State private var start: CGFloat?
     @State private var stretch: CGFloat = 1
     @State private var lifted = false
+    @State private var hovered: SidebarPage?
 
     private var index: CGFloat { CGFloat(tabs.firstIndex(of: selection) ?? 0) }
     private var lensIndex: CGFloat { drive ?? index }
@@ -64,7 +65,7 @@ struct GlassTabBar: View {
                 tabButton(tab)
             }
         }
-        .frame(height: minimized ? 40 : 52)
+        .frame(height: minimized ? 52 : 64)
         .background(alignment: .leading) { lens }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
@@ -82,8 +83,9 @@ struct GlassTabBar: View {
     /// small overshoot, and lifts slightly while dragged.
     private var lens: some View {
         Capsule()
-            .fill(.primary.opacity(drive == nil ? 0.08 : 0.12))
-            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 32 : 44)
+            .fill(.primary.opacity(drive == nil ? 0.10 : 0.14))
+            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
+            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 40 : 52)
             .scaleEffect(x: stretch, y: lifted ? 1.06 : 1)
             .padding(.leading, lensIndex * tabWidth + Space.xs)
             .opacity(minimized ? 0 : 1)
@@ -93,6 +95,7 @@ struct GlassTabBar: View {
 
     private func tabButton(_ tab: SidebarPage) -> some View {
         let active = selection == tab
+        let hot = hovered == tab
         return Button {
             if minimized {
                 DockScroll.shared.minimized = false
@@ -100,18 +103,42 @@ struct GlassTabBar: View {
                 selection = tab
             }
         } label: {
-            VStack(spacing: 2) {
-                Image(systemName: tab.symbol)
-                    .font(.system(size: 15, weight: .medium))
-                Text(tab.title)
-                    .font(.system(size: 9, weight: .semibold))
-                    .opacity(minimized ? 0 : 1)
+            ZStack {
+                // The whole tab is the target, not just the glyph.
+                Rectangle().fill(.clear)
+                VStack(spacing: Space.xs) {
+                    Image(systemName: tab.symbol)
+                        .font(.system(size: 18, weight: .medium))
+                        .frame(width: 36, height: 36)
+                        .background {
+                            Circle()
+                                .fill(.primary.opacity(active ? 0 : (hot ? 0.09 : 0)))
+                                .overlay {
+                                    Circle().strokeBorder(
+                                        .white.opacity(hot && !active ? 0.25 : 0), lineWidth: 1
+                                    )
+                                }
+                        }
+                    Text(tab.title)
+                        .font(.system(size: 11, weight: .semibold))
+                        .opacity(minimized ? 0 : 1)
+                }
+                .foregroundStyle(active ? Palette.signal : Color.secondary)
+                .scaleEffect(hot ? 1.04 : 1)
+                .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hot)
             }
-            .foregroundStyle(active ? Palette.signal : Color.secondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside {
+                hovered = tab
+            } else if hovered == tab {
+                hovered = nil
+            }
+        }
         .help(tab.title)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
