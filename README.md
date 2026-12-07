@@ -79,4 +79,4 @@ tools/                   snapshots, self-test, grid checks, DMG
 
 ## License
 
-No license has been chosen yet, so all rights are reserved. Pick one before publishing (MIT, Apache-2.0, or a proprietary license are the usual options).
+[MIT](LICENSE) - use it, change it, ship it, keep the copyright notice.

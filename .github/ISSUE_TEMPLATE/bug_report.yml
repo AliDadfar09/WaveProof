@@ -1,0 +1,77 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The fields below save a round trip - please fill them in.
+  - type: input
+    id: version
+    attributes:
+      label: OpenAtmos version
+      description: Settings > General > About, or the release you downloaded.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and chip
+      placeholder: "26.1 on Apple silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, in order?
+      placeholder: |
+        1. Drop a 5.1 MKV on the Convert page
+        2. Pick Dolby Digital · AC-3
+        3. Press Convert
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Output format
+      options:
+        - MP4 · H.264
+        - MP4 · HEVC
+        - MKV · HEVC
+        - WebM · VP9
+        - MOV · ProRes
+        - GIF
+        - MP4 / MKV Remux
+        - M4A · AAC
+        - MP3
+        - FLAC
+        - WAV
+        - Opus
+        - ALAC
+        - Dolby Digital · AC-3
+        - Dolby Digital Plus · E-AC-3
+        - Dolby TrueHD
+        - Not sure
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Help > Show Log, then paste the last lines. Redact anything private.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: This is not a security problem (those go through the Security tab).
+          required: true

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or open-ended idea
+    url: https://github.com/AliDadfar09/OpenAtmos/discussions
+    about: Ask in Discussions instead of opening an issue.
+  - name: Security problem
+    url: https://github.com/AliDadfar09/OpenAtmos/security/advisories/new
+    about: Report vulnerabilities privately, never as a public issue.
