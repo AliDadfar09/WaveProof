@@ -13,6 +13,10 @@ struct ContentView: View {
             topBar
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Room for the floating dock, so the last row never hides under it.
+                .padding(.bottom, Space.section * 3)
+        }
+        .overlay(alignment: .bottom) {
             dock
         }
         .task {
@@ -119,24 +123,23 @@ struct ContentView: View {
                     ),
                     minimized: DockScroll.shared.minimized
                 )
-                .frame(maxWidth: 400)
+                .frame(maxWidth: 420)
                 convertButton
                 dockAction(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
                 dockAction(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
             }
         }
         .padding(.bottom, Space.lg)
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
     }
 
     private func dockAction(symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 44, height: 44)
+                .font(.system(size: 16, weight: .medium))
+                .frame(width: 48, height: 48)
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .buttonStyle(.glass)
         .help(help)
     }
 
@@ -152,12 +155,12 @@ struct ContentView: View {
             }
         } label: {
             Image(systemName: model.isConverting ? "stop.fill" : "play.fill")
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(Palette.onSignal)
                 .frame(width: 64, height: 64)
-                .background(Palette.signal, in: Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassProminent)
+        .tint(Palette.signal)
         .disabled(
             !model.isConverting && (model.sources.isEmpty || model.selectedProfile == nil)
         )
