@@ -12,35 +12,47 @@ struct ConvertList: View {
 
     var body: some View {
         @Bindable var model = model
-        List(model.sources, selection: $model.selectedSource) { source in
-            SourceRow(source: source)
-                .tag(source.id)
-        }
-        .overlay {
-            if model.sources.isEmpty {
-                ContentUnavailableView {
-                    Label("No Media Yet", systemImage: "film.stack")
-                } description: {
-                    Text("Drop files or a folder here, or press ⌘O.")
-                } actions: {
-                    Button("Add Files…") { importing = true }
+        VStack(spacing: Space.sm) {
+            DropZoneCard(isTargeted: dragActive) { importing = true }
+                .padding(.horizontal, Space.md)
+                .padding(.top, Space.sm)
+                .dropDestination(for: URL.self) { urls, _ in
+                    model.addSources(urls)
+                    return true
+                } isTargeted: { targeted in
+                    dragActive = targeted
                 }
+
+            if !model.sources.isEmpty {
+                HStack {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                    Spacer()
+                }
+                .padding(.horizontal, Space.md)
             }
-        }
-        .overlay(alignment: .bottom) {
-            if dragActive {
-                Label("Drop to add media", systemImage: "plus.circle.fill")
-                    .padding(.horizontal, Space.md)
-                    .padding(.vertical, Space.sm)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(Space.md)
+
+            List(model.sources, selection: $model.selectedSource) { source in
+                SourceRow(source: source)
+                    .tag(source.id)
+            }
+            .overlay {
+                if model.sources.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Media Yet", systemImage: "film.stack")
+                    } description: {
+                        Text("Drop files or a folder here, or press ⌘O.")
+                    } actions: {
+                        Button("Add Files…") { importing = true }
+                    }
+                }
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
             model.addSources(urls)
             return true
-        } isTargeted: { targeted in
-            dragActive = targeted
         }
         .fileImporter(
             isPresented: $importing,
@@ -76,6 +88,58 @@ struct ConvertList: View {
             Text(model.probeFailures.joined(separator: "\n"))
         }
     }
+
+    /// "3 files · 2:36:45 · 12.5 GB" for the list's caption.
+    private var subtitle: String {
+        let count = model.sources.count
+        let duration = model.sources.compactMap(\.duration).reduce(0, +)
+        let size = model.sources.compactMap(\.size).reduce(0, +)
+        var parts = ["\(count) file\(count == 1 ? "" : "s")"]
+        if duration > 0 { parts.append(MediaDisplay.duration(duration)) }
+        if size > 0 { parts.append(MediaDisplay.bytes(size)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The always-visible drop target at the top of the Convert page.
+struct DropZoneCard: View {
+    let isTargeted: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Space.md) {
+                Image(systemName: "square.and.arrow.down")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(isTargeted ? Color.accentColor : Color.secondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Drop media here")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text("Files or folders · MKV · MP4 · WAV · FLAC · AC-3")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: Space.sm)
+                Text("⌘O")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(Space.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(
+                        isTargeted ? Color.accentColor : Color.secondary.opacity(0.35),
+                        style: StrokeStyle(lineWidth: 1, dash: [6, 4])
+                    )
+            )
+        }
+        .buttonStyle(.plain)
+        .help("Add media files or a folder (⌘O)")
+    }
 }
 
 /// One media row: the file name, its technical summary, and HDR badges.
@@ -83,22 +147,30 @@ struct SourceRow: View {
     let source: MediaSummary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: Space.xs) {
-                Text(source.url.lastPathComponent)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if source.isHDR {
-                    Badge("HDR")
-                } else if source.isTenBit {
-                    Badge("10-bit")
-                }
-            }
-            Text(summary)
-                .font(.caption)
+        HStack(spacing: Space.sm) {
+            Image(systemName: source.video != nil ? "film" : "waveform")
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .monospacedDigit()
+                .frame(width: 16)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: Space.xs) {
+                    Text(source.url.lastPathComponent)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if source.isHDR {
+                        Badge("HDR")
+                    } else if source.isTenBit {
+                        Badge("10-bit")
+                    }
+                    if source.hasAtmos {
+                        Badge("Atmos")
+                    }
+                }
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .monospacedDigit()
+            }
         }
         .padding(.vertical, 2)
     }
@@ -312,32 +384,33 @@ struct OutputSection: View {
                     }
                 }
 
-                if let plan {
-                    ForEach(plan.requiredTransforms, id: \.self) { line in
-                        Label(line, systemImage: "arrow.triangle.2.circlepath")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                if let plan, !plan.requiredTransforms.isEmpty || !plan.warnings.isEmpty || estimate != nil {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        ForEach(plan.requiredTransforms, id: \.self) { line in
+                            Label(line, systemImage: "arrow.triangle.2.circlepath")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(plan.warnings, id: \.self) { line in
+                            Label(line, systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                        }
+                        if let estimate {
+                            Label("About \(MediaDisplay.bytes(estimate))", systemImage: "scalemass")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                    ForEach(plan.warnings, id: \.self) { line in
-                        Label(line, systemImage: "exclamationmark.triangle")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                    }
+                    .padding(Space.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
                 }
 
                 if let problem = compatibilityProblem {
                     Label(problem, systemImage: "xmark.octagon")
                         .font(.caption)
                         .foregroundStyle(.red)
-                }
-
-                if let estimate = Transcode.estimatedSize(
-                    profile: profile, settings: model.settings, facts: facts,
-                    duration: source.duration, sourceSize: source.size
-                ) {
-                    Label("About \(MediaDisplay.bytes(estimate))", systemImage: "scalemass")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 Text(profile.subtitle)
@@ -427,6 +500,15 @@ struct OutputSection: View {
     private var plan: TranscodePlan? {
         guard let profile = model.selectedProfile else { return nil }
         return Transcode.plan(profile: profile, settings: model.settings, facts: facts)
+    }
+
+    /// The output size, when it can be known before encoding.
+    private var estimate: Int? {
+        guard let profile = model.selectedProfile else { return nil }
+        return Transcode.estimatedSize(
+            profile: profile, settings: model.settings, facts: facts,
+            duration: source.duration, sourceSize: source.size
+        )
     }
 
     /// Why this source cannot feed the chosen format, if it cannot.
