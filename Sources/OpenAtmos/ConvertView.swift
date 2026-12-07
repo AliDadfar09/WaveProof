@@ -38,6 +38,7 @@ struct ConvertList: View {
                 SourceRow(source: source)
                     .tag(source.id)
             }
+            .dockScrollTracking()
             .overlay {
                 if model.sources.isEmpty {
                     ContentUnavailableView {

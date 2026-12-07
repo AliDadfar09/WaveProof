@@ -107,36 +107,25 @@ struct ContentView: View {
 
     // MARK: - Dock
 
-    /// The transport deck: navigation and the one Convert action, floating
-    /// at the bottom instead of a sidebar.
+    /// The transport deck: Liquid Glass navigation and the one Convert
+    /// action, floating at the bottom instead of a sidebar.
     private var dock: some View {
-        HStack(spacing: Space.xl) {
-            dockPage(.queue, symbol: "list.bullet")
-            dockPage(.presets, symbol: "square.stack.3d.up")
-            convertButton
-            dockAction(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
-            dockAction(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
+        GlassEffectContainer(spacing: Space.md) {
+            HStack(spacing: Space.md) {
+                GlassTabBar(
+                    selection: Binding(
+                        get: { model.sidebar ?? .convert },
+                        set: { model.sidebar = $0 }
+                    ),
+                    minimized: DockScroll.shared.minimized
+                )
+                .frame(maxWidth: 400)
+                convertButton
+                dockAction(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
+                dockAction(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
+            }
         }
-        .padding(.horizontal, Space.xl)
-        .padding(.vertical, Space.sm)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1))
         .padding(.bottom, Space.lg)
-    }
-
-    private func dockPage(_ page: SidebarPage, symbol: String) -> some View {
-        let active = (model.sidebar ?? .convert) == page
-        return Button {
-            model.sidebar = page
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(active ? Palette.signal : Color.secondary)
-                .frame(width: 40, height: 40)
-                .background(active ? Palette.signal.opacity(0.16) : Color.clear, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .help(page.title)
     }
 
     private func dockAction(symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -144,9 +133,10 @@ struct ContentView: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(.secondary)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
         .help(help)
     }
 
@@ -210,6 +200,7 @@ struct JobList: View {
                     Button("Delete", role: .destructive) { context.delete(job) }
                 }
         }
+        .dockScrollTracking()
         .overlay {
             if jobs.isEmpty {
                 ContentUnavailableView {
@@ -403,6 +394,7 @@ struct PresetList: View {
             .padding(.vertical, 2)
             .tag(entry.id)
         }
+        .dockScrollTracking()
     }
 }
 
