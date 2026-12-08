@@ -94,7 +94,7 @@ struct GlassTabBar: View {
                 tabButton(tab)
             }
         }
-        .frame(height: minimized ? 40 : 52)
+        .frame(height: minimized ? 38 : 54)
         .background(alignment: .leading) { lens }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
@@ -112,7 +112,7 @@ struct GlassTabBar: View {
         Capsule()
             .fill(.primary.opacity(drive == nil ? 0.10 : 0.14))
             .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 32 : 44)
+            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 34 : 48)
             .scaleEffect(x: stretch, y: lifted ? 1.06 : 1)
             .padding(.leading, lensIndex * tabWidth + Space.xs)
             .opacity(minimized ? 0 : 1)
@@ -133,10 +133,10 @@ struct GlassTabBar: View {
             ZStack {
                 // The whole tab is the target, not just the glyph.
                 Rectangle().fill(.clear)
-                VStack(spacing: Space.xs) {
+                VStack(spacing: 2) {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 18, weight: .medium))
-                        .frame(width: 36, height: 36)
+                        .frame(width: 32, height: 32)
                         .background {
                             Circle()
                                 .fill(.primary.opacity(active ? 0 : (hot ? 0.09 : 0)))
@@ -146,9 +146,11 @@ struct GlassTabBar: View {
                                     )
                                 }
                         }
-                    Text(tab.title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .opacity(minimized ? 0 : 1)
+                    if !minimized {
+                        Text(tab.title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .transition(.opacity)
+                    }
                 }
                 .foregroundStyle(active ? Palette.signal : Color.secondary)
                 .scaleEffect(hot && !reduceMotion ? 1.04 : 1)
