@@ -90,7 +90,7 @@ struct ContentView: View {
                 ConvertList()
                 Divider()
                 SourceDetail()
-                    .frame(width: 420)
+                    .frame(minWidth: 360, idealWidth: 420, maxWidth: 480)
             }
         case .queue:
             HStack(spacing: 0) {
