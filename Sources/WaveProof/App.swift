@@ -24,6 +24,7 @@ struct WaveProofApp: App {
             CLI.run()
             exit(0)
         }
+        Store.migrateDefaultsIfNeeded()
         BridgeServer.install()
         _model = State(initialValue: AppModel(container: Store.makeContainer()))
     }
@@ -106,6 +107,18 @@ enum Store {
         migrateFromOpenAtmosIfNeeded(to: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appending(path: "WaveProof.store")
+    }
+
+    /// Copies the pre-rename preferences over once, so the accent, output
+    /// folder, and FFmpeg paths survive the rename too.
+    static func migrateDefaultsIfNeeded() {
+        let keys = ["appearance.accent", "output.directory", "settings.tab",
+                    "confirmDelete", "ffmpeg.path", "ffprobe.path"]
+        guard let old = UserDefaults(suiteName: "com.openatmos.studio"),
+              keys.contains(where: { old.object(forKey: $0) != nil }) else { return }
+        for key in keys where UserDefaults.standard.object(forKey: key) == nil {
+            if let value = old.object(forKey: key) { UserDefaults.standard.set(value, forKey: key) }
+        }
     }
 
     /// Moves the pre-rename OpenAtmos folder, store, and log over once, so
