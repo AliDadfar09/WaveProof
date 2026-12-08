@@ -175,6 +175,8 @@ struct JobList: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Job.createdAt, order: .reverse) private var jobs: [Job]
     let page: SidebarPage
+    @AppStorage("confirmDelete") private var confirmDelete = true
+    @State private var pendingDelete: Job?
 
     var body: some View {
         @Bindable var model = model
@@ -189,10 +191,27 @@ struct JobList: View {
                     Button("Show in Finder") { revealInFinder(job) }
                         .disabled(job.outputPath == nil)
                     Divider()
-                    Button("Delete", role: .destructive) { context.delete(job) }
+                    Button("Delete", role: .destructive) { requestDelete(job) }
                 }
         }
         .dockScrollTracking()
+        .onDeleteCommand {
+            if let job = selectedJob { requestDelete(job) }
+        }
+        .confirmationDialog(
+            "Delete “\(pendingDelete?.title ?? "")”?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            )
+        ) {
+            Button("Delete", role: .destructive) {
+                if let job = pendingDelete { delete(job) }
+            }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("The job is removed from the Queue. Converted files are not touched.")
+        }
         .overlay {
             if jobs.isEmpty {
                 ContentUnavailableView {
@@ -208,6 +227,16 @@ struct JobList: View {
 
     private var selectedJob: Job? {
         jobs.first { $0.id == model.selection }
+    }
+
+    private func requestDelete(_ job: Job) {
+        if confirmDelete { pendingDelete = job } else { delete(job) }
+    }
+
+    private func delete(_ job: Job) {
+        if model.selection == job.id { model.selection = nil }
+        context.delete(job)
+        pendingDelete = nil
     }
 }
 
@@ -364,6 +393,7 @@ private func presetEntries(_ stored: [Preset]) -> [PresetEntry] {
 struct PresetList: View {
     @Environment(AppModel.self) private var model
     @Query(sort: \Preset.createdAt) private var presets: [Preset]
+    @State private var pendingDelete: Preset?
 
     var body: some View {
         @Bindable var model = model
@@ -385,8 +415,42 @@ struct PresetList: View {
             }
             .padding(.vertical, 2)
             .tag(entry.id)
+            .contextMenu {
+                Button("Use This Preset") {
+                    model.applyPreset(
+                        name: entry.name,
+                        profileID: entry.profileID,
+                        settings: entry.settings
+                    )
+                }
+                if let stored = entry.stored {
+                    Divider()
+                    Button("Delete", role: .destructive) { pendingDelete = stored }
+                }
+            }
         }
         .dockScrollTracking()
+        .onDeleteCommand {
+            if let stored = presetEntries(presets)
+                .first(where: { $0.name == model.selectedPreset })?.stored {
+                pendingDelete = stored
+            }
+        }
+        .confirmationDialog(
+            "Delete “\(pendingDelete?.name ?? "")”?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            )
+        ) {
+            Button("Delete", role: .destructive) {
+                if let preset = pendingDelete { model.deletePreset(preset) }
+                pendingDelete = nil
+            }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text("The preset is removed. Converted files are not touched.")
+        }
     }
 }
 
