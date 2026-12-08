@@ -6,6 +6,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var confirming = false
 
     var body: some View {
@@ -144,8 +145,8 @@ struct ContentView: View {
             Image(systemName: model.isConverting ? "stop.fill" : "play.fill")
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Palette.onSignal)
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.bounce, value: model.isConverting)
+                .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                .symbolEffect(.bounce, value: reduceMotion ? false : model.isConverting)
                 .frame(width: 44, height: 44)
                 .background(Palette.signal, in: Circle())
         }
@@ -154,6 +155,10 @@ struct ContentView: View {
             !model.isConverting && (model.sources.isEmpty || model.selectedProfile == nil)
         )
         .help(model.isConverting ? "Cancel the conversion" : "Convert the media in the list")
+        .accessibilityLabel(model.isConverting ? "Stop conversion" : "Convert media")
+        .sensoryFeedback(.impact(weight: .medium), trigger: model.isConverting)
+        .sensoryFeedback(.success, trigger: model.lastOutput)
+        .sensoryFeedback(.error, trigger: model.conversionError) { _, new in new != nil }
     }
 
     /// What the transport button will warn about before converting.

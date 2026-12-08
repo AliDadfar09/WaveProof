@@ -200,6 +200,7 @@ struct DropZoneCard: View {
     let isTargeted: Bool
     let action: () -> Void
     @State private var hovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var highlighted: Bool { isTargeted || hovered }
     private let shape = RoundedRectangle(cornerRadius: 8)
@@ -238,8 +239,8 @@ struct DropZoneCard: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .pointerStyle(.link)
-        .animation(.easeOut(duration: 0.15), value: hovered)
-        .animation(.easeOut(duration: 0.15), value: isTargeted)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovered)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isTargeted)
         .help("Add media files or a folder (⌘O)")
     }
 }

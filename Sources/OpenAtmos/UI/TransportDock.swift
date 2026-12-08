@@ -48,6 +48,7 @@ struct DockIconButton: View {
     var tint: Color?
     let action: () -> Void
     @State private var hovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -63,7 +64,8 @@ struct DockIconButton: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .help(help)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
+        .accessibilityLabel(help)
+        .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.7), value: hovered)
     }
 }
 
@@ -80,6 +82,7 @@ struct GlassTabBar: View {
     @State private var stretch: CGFloat = 1
     @State private var lifted = false
     @State private var hovered: SidebarPage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var index: CGFloat { CGFloat(tabs.firstIndex(of: selection) ?? 0) }
     private var lensIndex: CGFloat { drive ?? index }
@@ -100,7 +103,7 @@ struct GlassTabBar: View {
         }
         .contentShape(Capsule())
         .gesture(scrub)
-        .animation(.spring(response: 0.34, dampingFraction: 0.76), value: minimized)
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.76), value: minimized)
     }
 
     /// The liquid lens: it stretches along its travel and settles with a
@@ -113,8 +116,8 @@ struct GlassTabBar: View {
             .scaleEffect(x: stretch, y: lifted ? 1.06 : 1)
             .padding(.leading, lensIndex * tabWidth + Space.xs)
             .opacity(minimized ? 0 : 1)
-            .animation(.spring(response: 0.34, dampingFraction: 0.74), value: lensIndex)
-            .animation(.spring(response: 0.30, dampingFraction: 0.70), value: minimized)
+            .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.74), value: lensIndex)
+            .animation(reduceMotion ? nil : .spring(response: 0.30, dampingFraction: 0.70), value: minimized)
     }
 
     private func tabButton(_ tab: SidebarPage) -> some View {
@@ -148,8 +151,8 @@ struct GlassTabBar: View {
                         .opacity(minimized ? 0 : 1)
                 }
                 .foregroundStyle(active ? Palette.signal : Color.secondary)
-                .scaleEffect(hot ? 1.04 : 1)
-                .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hot)
+                .scaleEffect(hot && !reduceMotion ? 1.04 : 1)
+                .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.7), value: hot)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -164,6 +167,7 @@ struct GlassTabBar: View {
             }
         }
         .help(tab.title)
+        .accessibilityLabel(tab.title)
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
@@ -188,7 +192,7 @@ struct GlassTabBar: View {
                 let projected = (start ?? index) + value.predictedEndTranslation.width / tabWidth
                 let target = min(max(projected.rounded(), 0), maxIndex)
                 selection = tabs[Int(target)]
-                withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.72)) {
                     drive = nil
                     start = nil
                     stretch = 1
