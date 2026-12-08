@@ -4,8 +4,8 @@ import Foundation
 enum Log {
     static var url: URL {
         URL.applicationSupportDirectory
-            .appending(path: "OpenAtmos", directoryHint: .isDirectory)
-            .appending(path: "OpenAtmos.log")
+            .appending(path: "WaveProof", directoryHint: .isDirectory)
+            .appending(path: "WaveProof.log")
     }
 
     static func write(_ message: String, to destination: URL = Log.url) {

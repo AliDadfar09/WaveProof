@@ -1,5 +1,5 @@
 import Foundation
-import OpenAtmosKit
+import WaveProofKit
 import SwiftData
 
 /// Sample data for snapshots: APP_SEED=1 with APP_STORE in /tmp fills an empty

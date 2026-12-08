@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test func disclosesAResampleForDolbyFormats() throws {
     let ac3 = try #require(Profiles.byID("ac3-51"))

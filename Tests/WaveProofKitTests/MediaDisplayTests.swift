@@ -1,5 +1,5 @@
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test("Formats durations", arguments: [
     (nil, "—"),

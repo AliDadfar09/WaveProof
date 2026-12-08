@@ -2,17 +2,17 @@
 import PackageDescription
 
 let package = Package(
-    name: "OpenAtmos",
+    name: "WaveProof",
     platforms: [.macOS(.v26)],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
-        .target(name: "OpenAtmosKit"),
+        .target(name: "WaveProofKit"),
         .executableTarget(
-            name: "OpenAtmos",
-            dependencies: ["OpenAtmosKit"],
+            name: "WaveProof",
+            dependencies: ["WaveProofKit"],
             // App code runs on the main thread unless you say otherwise.
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
-        .testTarget(name: "OpenAtmosKitTests", dependencies: ["OpenAtmosKit"]),
+        .testTarget(name: "WaveProofKitTests", dependencies: ["WaveProofKit"]),
     ]
 )

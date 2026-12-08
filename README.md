@@ -1,16 +1,16 @@
-# OpenAtmos
+# WaveProof
 
-![OpenAtmos demo: the Convert, Queue and Presets pages](docs/images/demo.gif)
+![WaveProof demo: the Convert, Queue and Presets pages](docs/images/demo.gif)
 
 A native macOS media converter built on FFmpeg that discloses every transformation and verifies every output.
 
-[![macOS build](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml/badge.svg)](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml)
+[![macOS build](https://github.com/AliDadfar09/WaveProof/actions/workflows/macos-build.yml/badge.svg)](https://github.com/AliDadfar09/WaveProof/actions/workflows/macos-build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/AliDadfar09/OpenAtmos)](https://github.com/AliDadfar09/OpenAtmos/releases)
+[![Latest release](https://img.shields.io/github/v/release/AliDadfar09/WaveProof)](https://github.com/AliDadfar09/WaveProof/releases)
 
-[Download for macOS](https://github.com/AliDadfar09/OpenAtmos/releases/latest) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/OpenAtmos/discussions) · [Contributing](CONTRIBUTING.md)
+[Download for macOS](https://github.com/AliDadfar09/WaveProof/releases/latest) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) · [Contributing](CONTRIBUTING.md)
 
-There is no live web demo: OpenAtmos is a native Mac app. The GIF above and the screenshots below are the demo, and the latest DMG is the live build.
+There is no live web demo: WaveProof is a native Mac app. The GIF above and the screenshots below are the demo, and the latest DMG is the live build.
 
 ![The Convert page](docs/images/convert-light.png)
 
@@ -32,10 +32,10 @@ There is no live web demo: OpenAtmos is a native Mac app. The GIF above and the 
 One command, from source:
 
 ```zsh
-brew install ffmpeg && git clone https://github.com/AliDadfar09/OpenAtmos.git && cd OpenAtmos && ./build.sh --open
+brew install ffmpeg && git clone https://github.com/AliDadfar09/WaveProof.git && cd WaveProof && ./build.sh --open
 ```
 
-It builds, signs, installs to `~/Applications`, and opens the app. Or download `OpenAtmos.dmg` from the [latest release](https://github.com/AliDadfar09/OpenAtmos/releases/latest), open it, and drag OpenAtmos to Applications.
+It builds, signs, installs to `~/Applications`, and opens the app. Or download `WaveProof.dmg` from the [latest release](https://github.com/AliDadfar09/WaveProof/releases/latest), open it, and drag WaveProof to Applications.
 
 ## Requirements
 
@@ -43,12 +43,12 @@ It builds, signs, installs to `~/Applications`, and opens the app. Or download `
 - FFmpeg and FFprobe (`brew install ffmpeg`), auto-detected or set in Settings
 - Xcode 27 or later to build
 
-To write a distributable disk image: `tools/make_dmg.sh` (output in `dist/OpenAtmos.dmg`).
+To write a distributable disk image: `tools/make_dmg.sh` (output in `dist/WaveProof.dmg`).
 
 ## Tests and checks
 
 ```zsh
-swift test --scratch-path ~/Library/Developer/OpenAtmos/test-build
+swift test --scratch-path ~/Library/Developer/WaveProof/test-build
 tools/selftest.sh         # the app's real functions, including real conversions
 tools/snap.sh             # light and dark snapshots of every page
 tools/grid-lint.sh        # spacing must stay on the 4 pt grid
@@ -59,16 +59,16 @@ tools/grid-lint.sh        # spacing must stay on the 4 pt grid
 The app binary is also a CLI. Commands are carried to the running app, so one process owns the database.
 
 ```zsh
-OpenAtmos list
-OpenAtmos presets
-OpenAtmos convert Movie.mkv --format flac
-OpenAtmos mcp             # an MCP server on stdio
+WaveProof list
+WaveProof presets
+WaveProof convert Movie.mkv --format flac
+WaveProof mcp             # an MCP server on stdio
 ```
 
 ## URL scheme and Shortcuts
 
 ```text
-openatmos://convert?path=/Users/me/Movie.mkv
+waveproof://convert?path=/Users/me/Movie.mkv
 ```
 
 Shortcuts can call it with the "Open URLs" action; several `path` values are allowed in one URL.
@@ -76,9 +76,9 @@ Shortcuts can call it with the "Open URLs" action; several `path` values are all
 ## Project layout
 
 ```text
-Sources/OpenAtmos/       the app (SwiftUI, SwiftData)
-Sources/OpenAtmosKit/    rules and data logic, unit tested
-Tests/OpenAtmosKitTests/ unit tests
+Sources/WaveProof/       the app (SwiftUI, SwiftData)
+Sources/WaveProofKit/    rules and data logic, unit tested
+Tests/WaveProofKitTests/ unit tests
 docs/                    brief, stories, iCloud setup
 design/DESIGN-SYSTEM.md  tokens and design rules
 tools/                   snapshots, self-test, grid checks, DMG
@@ -95,8 +95,8 @@ tools/                   snapshots, self-test, grid checks, DMG
 ## Troubleshooting
 
 - **"FFmpeg was not found"** - install it with `brew install ffmpeg`, then set the path in Settings > General if it is still not picked up.
-- **"OpenAtmos is damaged" on first launch** - the build is unsigned, so Gatekeeper blocks it. Right-click the app > Open once, or run `xattr -d com.apple.quarantine ~/Applications/OpenAtmos.app`.
-- **Where is my data?** - the database and log live in `~/Library/Application Support/OpenAtmos/` (Help > Show Data Folder opens it).
+- **"WaveProof is damaged" on first launch** - the build is unsigned, so Gatekeeper blocks it. Right-click the app > Open once, or run `xattr -d com.apple.quarantine ~/Applications/WaveProof.app`.
+- **Where is my data?** - the database and log live in `~/Library/Application Support/WaveProof/` (Help > Show Data Folder opens it).
 
 ## License
 

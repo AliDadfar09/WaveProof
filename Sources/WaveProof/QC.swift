@@ -1,5 +1,5 @@
 import Foundation
-import OpenAtmosKit
+import WaveProofKit
 
 /// Quality control for a finished conversion: a short report comparing the
 /// output with its source, plus the proof that a copied stream is untouched.

@@ -1,5 +1,5 @@
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test func parsesProgressTime() {
     let update = ProgressLines.parse("out_time_us=1250000")

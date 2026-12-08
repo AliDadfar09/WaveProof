@@ -1,5 +1,5 @@
 import Foundation
-import OpenAtmosKit
+import WaveProofKit
 
 /// Finds FFmpeg's tools: an explicit path first, then common installs, then PATH.
 nonisolated enum FFmpeg {

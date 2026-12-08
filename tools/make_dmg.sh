@@ -1,14 +1,14 @@
 #!/bin/zsh
 # Builds a distributable DMG from the installed app.
 #   ./tools/make_dmg.sh
-# Writes dist/OpenAtmos.dmg containing the app and an Applications link.
+# Writes dist/WaveProof.dmg containing the app and an Applications link.
 set -euo pipefail
 here=${0:A:h}
 repo=${here:h}
-app="$HOME/Applications/OpenAtmos.app"
+app="$HOME/Applications/WaveProof.app"
 [[ -d "$app" ]] || { echo "Build the app first: ./build.sh"; exit 1; }
 
-out="$repo/dist/OpenAtmos.dmg"
+out="$repo/dist/WaveProof.dmg"
 mkdir -p "$repo/dist"
 rm -f "$out"
 
@@ -19,7 +19,7 @@ ln -s /Applications "$work/Applications"
 
 diskutil image create from \
   --format UDZO \
-  --volumeName "OpenAtmos" \
+  --volumeName "WaveProof" \
   "$work" "$out" >/dev/null
 
 echo "created $out"

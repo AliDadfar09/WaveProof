@@ -1,4 +1,4 @@
-# Contributing to OpenAtmos
+# Contributing to WaveProof
 
 Thanks for wanting to help. Here's how to make a change that can be merged quickly.
 
@@ -6,7 +6,7 @@ Thanks for wanting to help. Here's how to make a change that can be merged quick
 
 - **Small fix or typo?** Open a pull request directly.
 - **Anything bigger** (a feature, a behavior change, a refactor): open an issue first, so we agree on the approach before you write code. It saves you from rebuilding something I'd decline.
-- **Questions and ideas?** Use [Discussions](https://github.com/AliDadfar09/OpenAtmos/discussions) instead of an issue.
+- **Questions and ideas?** Use [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) instead of an issue.
 - New here? Issues labeled `good first issue` are sized for a first pull request.
 
 ## Build and test
@@ -14,13 +14,13 @@ Thanks for wanting to help. Here's how to make a change that can be merged quick
 Requires macOS 26 or later and Xcode 27 or later.
 
 ```zsh
-git clone https://github.com/AliDadfar09/OpenAtmos.git
-cd OpenAtmos
+git clone https://github.com/AliDadfar09/WaveProof.git
+cd WaveProof
 ./build.sh                       # builds and installs to ~/Applications
-swift test --scratch-path ~/Library/Developer/OpenAtmos/test-build
+swift test --scratch-path ~/Library/Developer/WaveProof/test-build
 ```
 
-- Logic belongs in `Sources/OpenAtmosKit/` with unit tests in `Tests/OpenAtmosKitTests/`.
+- Logic belongs in `Sources/WaveProofKit/` with unit tests in `Tests/WaveProofKitTests/`.
 - After a UI change, take snapshots (`tools/snap.sh`) and check both light and dark.
 - Spacing must stay on the 4 pt grid: `tools/grid-lint.sh` must print PASS.
 - Run the app's own checks before a bigger change: `tools/selftest.sh` (exit 0 when every check passes).

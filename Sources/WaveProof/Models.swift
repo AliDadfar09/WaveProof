@@ -1,6 +1,6 @@
 import Foundation
 import SwiftData
-import OpenAtmosKit
+import WaveProofKit
 
 @Model
 final class Job {
@@ -567,11 +567,11 @@ final class AppModel {
         sidebar = page
     }
 
-    /// Handles an openatmos:// URL: shows Convert and adds the media it names.
+    /// Handles an waveproof:// URL: shows Convert and adds the media it names.
     func handle(_ url: URL) {
-        guard url.scheme?.lowercased() == OpenAtmosURL.scheme else { return }
+        guard url.scheme?.lowercased() == WaveProofURL.scheme else { return }
         sidebar = .convert
-        let paths = OpenAtmosURL.mediaPaths(in: url)
+        let paths = WaveProofURL.mediaPaths(in: url)
         if !paths.isEmpty {
             addSources(paths)
         }

@@ -1,5 +1,5 @@
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test func namesEveryJobState() {
     #expect(JobState.queued.title == "Queued")

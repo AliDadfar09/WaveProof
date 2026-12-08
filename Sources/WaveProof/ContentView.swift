@@ -1,5 +1,5 @@
 import AppKit
-import OpenAtmosKit
+import WaveProofKit
 import SwiftData
 import SwiftUI
 

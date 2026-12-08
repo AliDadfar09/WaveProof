@@ -1,10 +1,10 @@
 import AppKit
 import SwiftData
-import OpenAtmosKit
+import WaveProofKit
 
 /// Self-test for agents: runs the app's real functions on a test store,
 /// prints PASS or FAIL per check, and quits with exit code 0 or 1.
-///   APP_STORE=/tmp/OpenAtmos-self.store ~/Applications/OpenAtmos.app/Contents/MacOS/OpenAtmos --selftest
+///   APP_STORE=/tmp/WaveProof-self.store ~/Applications/WaveProof.app/Contents/MacOS/WaveProof --selftest
 /// (tools/selftest.sh does this.) Add a check for every story with logic.
 @MainActor
 enum SelfTest {
@@ -45,12 +45,12 @@ enum SelfTest {
 
             // The URL scheme routes to Convert.
             model.sidebar = .queue
-            model.handle(URL(string: "openatmos://convert")!)
-            check("an openatmos URL opens Convert", model.sidebar == .convert)
+            model.handle(URL(string: "waveproof://convert")!)
+            check("an waveproof URL opens Convert", model.sidebar == .convert)
 
             // Convert Again refuses a source that no longer exists.
             let ghost = Job(title: "ghost.wav")
-            ghost.sourcePath = "/tmp/OpenAtmos-missing-\(UUID().uuidString).wav"
+            ghost.sourcePath = "/tmp/WaveProof-missing-\(UUID().uuidString).wav"
             context.insert(ghost)
             model.convertAgain(ghost)
             check("a missing source is reported, not reopened", model.conversionError != nil)
@@ -100,11 +100,11 @@ enum SelfTest {
     private static func checkOutputFolderPersistence(_ model: AppModel) {
         let key = "output.directory"
         let original = UserDefaults.standard.string(forKey: key)
-        model.outputDirectory = URL(fileURLWithPath: "/tmp/OpenAtmos-selftest-out")
+        model.outputDirectory = URL(fileURLWithPath: "/tmp/WaveProof-selftest-out")
         let reloaded = AppModel(container: model.container)
         check(
             "the output folder survives relaunch",
-            reloaded.outputDirectory?.path == "/tmp/OpenAtmos-selftest-out"
+            reloaded.outputDirectory?.path == "/tmp/WaveProof-selftest-out"
         )
         if let original {
             model.outputDirectory = URL(fileURLWithPath: original)
@@ -121,7 +121,7 @@ enum SelfTest {
             return
         }
         let dir = FileManager.default.temporaryDirectory
-            .appending(path: "OpenAtmos-selftest-\(UUID().uuidString)")
+            .appending(path: "WaveProof-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let wav = dir.appending(path: "tone.wav")
@@ -211,7 +211,7 @@ enum SelfTest {
             return
         }
         let dir = FileManager.default.temporaryDirectory
-            .appending(path: "OpenAtmos-selftest-\(UUID().uuidString)")
+            .appending(path: "WaveProof-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let wav = dir.appending(path: "tone96.wav")

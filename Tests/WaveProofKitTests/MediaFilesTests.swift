@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test func recognizesMediaExtensions() {
     #expect(MediaFiles.isMedia(URL(fileURLWithPath: "/tmp/a.mkv")))

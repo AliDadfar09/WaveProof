@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 private func facts(
     exists: Bool = true, size: Int = 1_000, hasVideo: Bool = true,

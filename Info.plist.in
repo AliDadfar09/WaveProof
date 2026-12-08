@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.openatmos.studio</string>
-<key>CFBundleName</key><string>OpenAtmos</string>
-<key>CFBundleDisplayName</key><string>OpenAtmos</string>
-<key>CFBundleExecutable</key><string>OpenAtmos</string>
+<key>CFBundleIdentifier</key><string>com.waveproof.app</string>
+<key>CFBundleName</key><string>WaveProof</string>
+<key>CFBundleDisplayName</key><string>WaveProof</string>
+<key>CFBundleExecutable</key><string>WaveProof</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
@@ -15,8 +15,8 @@
 <key>CFBundleURLTypes</key>
 <array>
 <dict>
-<key>CFBundleURLName</key><string>com.openatmos.studio</string>
-<key>CFBundleURLSchemes</key><array><string>openatmos</string></array>
+<key>CFBundleURLName</key><string>com.waveproof.app</string>
+<key>CFBundleURLSchemes</key><array><string>waveproof</string></array>
 </dict>
 </array>
 <key>NSHighResolutionCapable</key><true/>

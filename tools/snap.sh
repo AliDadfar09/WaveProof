@@ -4,11 +4,11 @@
 #        APP_SNAPSHOT_PAGES=all,settings tools/snap.sh
 #        tools/snap.sh -AppleShowScrollBars Always     see the scroll bars as people with a mouse see them
 set -u
-app=~/Applications/OpenAtmos.app/Contents/MacOS/OpenAtmos
-store=/tmp/OpenAtmos-test.store
-shots=/tmp/OpenAtmos-shots
+app=~/Applications/WaveProof.app/Contents/MacOS/WaveProof
+store=/tmp/WaveProof-test.store
+shots=/tmp/WaveProof-shots
 # A crashed run leaves saved window state, and the next launch would wait on a "reopen windows?" alert.
-rm -rf ~/Library/Saved\ Application\ State/com.openatmos.studio.savedState
+rm -rf ~/Library/Saved\ Application\ State/com.waveproof.app.savedState
 # Seed data only fills an empty store, so start from nothing.
 rm -f $store $store-shm $store-wal
 rm -rf $shots

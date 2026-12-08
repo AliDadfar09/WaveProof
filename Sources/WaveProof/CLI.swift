@@ -1,5 +1,5 @@
 import Foundation
-import OpenAtmosKit
+import WaveProofKit
 
 /// The app binary doubles as a CLI and, with `mcp`, an MCP server on stdio.
 /// Commands are carried to the running app so one process owns the database:
@@ -28,9 +28,9 @@ enum CLI {
 /// The CLI side of the bridge: send a command, wait for the app's answer.
 enum Bridge {
     static let folder = URL.applicationSupportDirectory
-        .appending(path: "OpenAtmos", directoryHint: .isDirectory)
+        .appending(path: "WaveProof", directoryHint: .isDirectory)
         .appending(path: "cli", directoryHint: .isDirectory)
-    static let notification = Notification.Name("com.openatmos.cli.request")
+    static let notification = Notification.Name("com.waveproof.cli.request")
 
     static func send(_ command: CLICommand, timeout: TimeInterval = 5) -> String {
         let id = UUID().uuidString
@@ -61,7 +61,7 @@ enum Bridge {
             Thread.sleep(forTimeInterval: 0.05)
         }
         try? FileManager.default.removeItem(at: request)
-        return "OpenAtmos did not answer. Is the app running?"
+        return "WaveProof did not answer. Is the app running?"
     }
 }
 
@@ -124,7 +124,7 @@ final class MCPServer {
             respond(id: id, result: [
                 "protocolVersion": "2024-11-05",
                 "capabilities": ["tools": [:]],
-                "serverInfo": ["name": "OpenAtmos", "version": "1.0"],
+                "serverInfo": ["name": "WaveProof", "version": "1.0"],
             ])
         case "notifications/initialized":
             break
@@ -148,11 +148,11 @@ final class MCPServer {
 
     private func call(_ name: String, _ arguments: [String: Any]) -> String {
         switch name {
-        case "openatmos_list_jobs":
+        case "waveproof_list_jobs":
             return Bridge.send(.list)
-        case "openatmos_list_presets":
+        case "waveproof_list_presets":
             return Bridge.send(.presets)
-        case "openatmos_convert":
+        case "waveproof_convert":
             let paths = (arguments["paths"] as? [String] ?? []).map { URL(fileURLWithPath: $0) }
             let format = arguments["format"] as? String
             return Bridge.send(.convert(paths: paths, format: format))
@@ -178,17 +178,17 @@ final class MCPServer {
 
     static let tools: [[String: Any]] = [
         [
-            "name": "openatmos_list_jobs",
+            "name": "waveproof_list_jobs",
             "description": "List recent conversions with their state, format, and time.",
             "inputSchema": ["type": "object", "properties": [:]],
         ],
         [
-            "name": "openatmos_list_presets",
+            "name": "waveproof_list_presets",
             "description": "List the built-in and saved presets.",
             "inputSchema": ["type": "object", "properties": [:]],
         ],
         [
-            "name": "openatmos_convert",
+            "name": "waveproof_convert",
             "description": "Convert media files to a format, in the running app.",
             "inputSchema": [
                 "type": "object",

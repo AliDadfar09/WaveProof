@@ -1,10 +1,10 @@
-# OpenAtmos
+# WaveProof
 
 A native Mac media converter for people who care about their audio: batch-convert video and audio with FFmpeg, including Dolby Digital, Dolby Digital Plus and TrueHD targets, and keep an honest record of every job.
 
 ## Replaces
 
-The Python OpenAtmos Studio (PySide6) and command-line ffmpeg one-liners for everyday conversions.
+The Python WaveProof Studio (PySide6) and command-line ffmpeg one-liners for everyday conversions.
 
 ## Main jobs
 

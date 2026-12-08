@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 @Test func parsesSimpleCommands() {
     #expect(CLIArguments.parse(["list"]) == .list)

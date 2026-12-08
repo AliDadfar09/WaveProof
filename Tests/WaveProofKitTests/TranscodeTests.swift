@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import OpenAtmosKit
+@testable import WaveProofKit
 
 private let source = URL(fileURLWithPath: "/tmp/Inception.mkv")
 private let output = URL(fileURLWithPath: "/tmp/Inception.mp4")

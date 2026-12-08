@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to OpenAtmos are recorded here.
+All notable changes to WaveProof are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
+
+## [Unreleased]
+
+### Changed
+
+- The app, package, CLI, and URL scheme are renamed from OpenAtmos to
+  WaveProof, to stay clear of the Dolby Atmos trademark and existing
+  OpenAtmos projects. The bundle ID is now `com.waveproof.app`, the CLI is
+  `WaveProof`, and the URL scheme is `waveproof://`. Existing data is moved
+  from `~/Library/Application Support/OpenAtmos/` on first launch.
 
 ## [1.1.0] - 2026-12-08
 
@@ -52,4 +62,4 @@ First release.
 - EBU R128 loudness measurement and normalization (-14 / -16 / -18 / -23 LUFS).
 - A persistent Queue with progress, cancel, retry, convert-again, and QC details.
 - Presets (built in and your own), folder mirroring, and Keep Both / Replace / Skip policies.
-- A CLI, an MCP server, and an `openatmos://` URL scheme for agents and scripts.
+- A CLI, an MCP server, and an `waveproof://` URL scheme for agents and scripts.

@@ -14,13 +14,13 @@ public enum CLICommand: Equatable, Codable {
 public enum CLIArguments {
     public static let usage = """
     Usage:
-      OpenAtmos list                       Show the conversion history
-      OpenAtmos presets                    Show the available presets
-      OpenAtmos convert <file>… [--format <id>]
+      WaveProof list                       Show the conversion history
+      WaveProof presets                    Show the available presets
+      WaveProof convert <file>… [--format <id>]
                                            Convert media to a format
-      OpenAtmos mcp                        Run an MCP server on stdio
+      WaveProof mcp                        Run an MCP server on stdio
 
-    Commands that touch the app's data need OpenAtmos to be running.
+    Commands that touch the app's data need WaveProof to be running.
     """
 
     public static func parse(_ arguments: [String]) -> CLICommand? {

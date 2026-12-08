@@ -9,7 +9,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: OpenAtmos version
+      label: WaveProof version
       description: Settings > General > About, or the release you downloaded.
       placeholder: "1.0.0"
     validations:

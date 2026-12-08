@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want OpenAtmos to be a place where anyone can contribute - regardless of age, body size,
+We want WaveProof to be a place where anyone can contribute - regardless of age, body size,
 disability, ethnicity, gender identity or expression, level of experience, nationality,
 personal appearance, race, religion, or sexual identity and orientation - without being
 harassed.

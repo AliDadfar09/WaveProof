@@ -1,5 +1,5 @@
 import Foundation
-import OpenAtmosKit
+import WaveProofKit
 
 /// What happened to one FFmpeg run.
 struct TranscodeResult: Sendable {
@@ -24,7 +24,7 @@ nonisolated final class TranscodeProcess: @unchecked Sendable {
     /// temporary file, and returns when FFmpeg exits.
     func run(_ command: [String], onLine: @escaping @Sendable (String) -> Void) throws -> TranscodeResult {
         let errorFile = FileManager.default.temporaryDirectory
-            .appending(path: "openatmos-ffmpeg-\(UUID().uuidString).log")
+            .appending(path: "waveproof-ffmpeg-\(UUID().uuidString).log")
         FileManager.default.createFile(atPath: errorFile.path, contents: nil)
         let errorHandle = try FileHandle(forWritingTo: errorFile)
         defer {

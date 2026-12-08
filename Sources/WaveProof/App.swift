@@ -3,17 +3,17 @@ import Security
 import SwiftData
 import SwiftUI
 
-// OpenAtmos
-//   OpenAtmos                      the app
-//   APP_STORE=<file> OpenAtmos     use another database (tests, experiments)
-//   APP_SNAPSHOT=<dir> OpenAtmos   save a PNG of every sidebar page and Settings tab in light and dark mode, then quit
-//   APP_SEED=1 OpenAtmos           fill an empty /tmp store with sample jobs (tools/snap.sh)
-//   OpenAtmos --selftest           run the self-test on a /tmp store and quit with 0 or 1 (tools/selftest.sh)
-//   APP_ACCENT=<id> OpenAtmos      run with another accent from Theme.all (UI/Theme.swift)
-//   APP_GRID=1 OpenAtmos           draw the 8 pt grid and the layout probes over the window
+// WaveProof
+//   WaveProof                      the app
+//   APP_STORE=<file> WaveProof     use another database (tests, experiments)
+//   APP_SNAPSHOT=<dir> WaveProof   save a PNG of every sidebar page and Settings tab in light and dark mode, then quit
+//   APP_SEED=1 WaveProof           fill an empty /tmp store with sample jobs (tools/snap.sh)
+//   WaveProof --selftest           run the self-test on a /tmp store and quit with 0 or 1 (tools/selftest.sh)
+//   APP_ACCENT=<id> WaveProof      run with another accent from Theme.all (UI/Theme.swift)
+//   APP_GRID=1 WaveProof           draw the 8 pt grid and the layout probes over the window
 
 @main
-struct OpenAtmosApp: App {
+struct WaveProofApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel
 
@@ -29,7 +29,7 @@ struct OpenAtmosApp: App {
     }
 
     var body: some Scene {
-        Window("OpenAtmos", id: "main") {
+        Window("WaveProof", id: "main") {
             ContentView()
                 .environment(model)
                 .themed()
@@ -61,7 +61,7 @@ struct OpenAtmosApp: App {
             CommandGroup(replacing: .help) {
                 Button("Show Log") { model.showLog() }
                 Button("Show Data Folder") {
-                    let folder = URL.applicationSupportDirectory.appending(path: "OpenAtmos")
+                    let folder = URL.applicationSupportDirectory.appending(path: "WaveProof")
                     NSWorkspace.shared.open(folder)
                 }
             }
@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Where the data lives: ~/Library/Application Support/OpenAtmos/OpenAtmos.store
+/// Where the data lives: ~/Library/Application Support/WaveProof/WaveProof.store
 enum Store {
     /// True when APP_STORE points somewhere else (tests, snapshots, seed data).
     static var isOverridden: Bool {
@@ -102,9 +102,28 @@ enum Store {
         if let path = ProcessInfo.processInfo.environment["APP_STORE"], !path.isEmpty {
             return URL(fileURLWithPath: path)
         }
-        let dir = URL.applicationSupportDirectory.appending(path: "OpenAtmos", directoryHint: .isDirectory)
+        let dir = URL.applicationSupportDirectory.appending(path: "WaveProof", directoryHint: .isDirectory)
+        migrateFromOpenAtmosIfNeeded(to: dir)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appending(path: "OpenAtmos.store")
+        return dir.appending(path: "WaveProof.store")
+    }
+
+    /// Moves the pre-rename OpenAtmos folder, store, and log over once, so
+    /// the Queue and Presets survive the rename.
+    private static func migrateFromOpenAtmosIfNeeded(to dir: URL) {
+        let fm = FileManager.default
+        let old = URL.applicationSupportDirectory.appending(path: "OpenAtmos", directoryHint: .isDirectory)
+        guard !fm.fileExists(atPath: dir.path), fm.fileExists(atPath: old.path) else { return }
+        try? fm.moveItem(at: old, to: dir)
+        for suffix in ["", "-shm", "-wal"] {
+            let from = dir.appending(path: "OpenAtmos.store\(suffix)")
+            let to = dir.appending(path: "WaveProof.store\(suffix)")
+            if fm.fileExists(atPath: from.path) { try? fm.moveItem(at: from, to: to) }
+        }
+        let oldLog = dir.appending(path: "OpenAtmos.log")
+        if fm.fileExists(atPath: oldLog.path) {
+            try? fm.moveItem(at: oldLog, to: dir.appending(path: "WaveProof.log"))
+        }
     }
 
     /// True when this build is signed with a CloudKit iCloud entitlement.

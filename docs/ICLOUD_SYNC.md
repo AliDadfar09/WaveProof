@@ -6,7 +6,7 @@ signed, so sync is off there.
 
 ## How the code decides
 
-`Store.makeContainer()` in `Sources/OpenAtmos/App.swift` checks the running
+`Store.makeContainer()` in `Sources/WaveProof/App.swift` checks the running
 process for the `com.apple.developer.icloud-services` entitlement:
 
 - **Entitled** (a signed release build): it opens the store with
@@ -25,12 +25,12 @@ there are no unique constraints, and there are no required relationships.
 ## What a signed build needs
 
 1. An Apple Developer account with a team.
-2. An iCloud container, for example `iCloud.com.openatmos.studio`, created
+2. An iCloud container, for example `iCloud.com.waveproof.app`, created
    in Certificates, Identifiers & Profiles, with CloudKit enabled.
-3. A `com.openatmos.studio.entitlements` file:
+3. A `com.waveproof.app.entitlements` file:
    ```xml
    <key>com.apple.developer.icloud-container-identifiers</key>
-   <array><string>iCloud.com.openatmos.studio</string></array>
+   <array><string>iCloud.com.waveproof.app</string></array>
    <key>com.apple.developer.icloud-services</key>
    <array><string>CloudKit</string></array>
    <key>com.apple.developer.ubiquity-kvstore-identifier</key>
@@ -39,7 +39,7 @@ there are no unique constraints, and there are no required relationships.
 4. Signing in `build.sh` with that entitlements file and a Development (or
    Distribution) identity:
    ```
-   codesign --force --sign "Apple Development: …" --entitlements com.openatmos.studio.entitlements "$app"
+   codesign --force --sign "Apple Development: …" --entitlements com.waveproof.app.entitlements "$app"
    ```
 5. Running the app while signed into the same iCloud account on each Mac.
 

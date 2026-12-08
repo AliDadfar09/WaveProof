@@ -1,4 +1,4 @@
-# Publishing OpenAtmos
+# Publishing WaveProof
 
 Everything between the current private repo and a public, open-source
 release people can install and contribute to. Items marked **[done]** are
@@ -17,7 +17,7 @@ already in the repo; the rest are to do before switching it public.
 - A macOS CI workflow that builds and runs the unit tests on every push
   and pull request.
 - A private GitHub repo with Discussions enabled and a `v1.0.0` release
-  with `OpenAtmos.dmg` attached.
+  with `WaveProof.dmg` attached.
 
 ## 2. Before flipping the repo to public
 
@@ -30,7 +30,7 @@ already in the repo; the rest are to do before switching it public.
       brew install git-filter-repo
       git filter-repo --email-callback \
         'return email.replace(b"aliahmad1308@Hotmail.com", b"141346902+AliDadfar09@users.noreply.github.com")'
-      git remote add origin https://github.com/AliDadfar09/OpenAtmos.git
+      git remote add origin https://github.com/AliDadfar09/WaveProof.git
       git push --force origin main
       ```
       Set it for the future too:
@@ -48,9 +48,9 @@ already in the repo; the rest are to do before switching it public.
 
 ### Name and legal
 
-- [ ] Check the name. `openatmos` is already used by an unrelated climate
-      project (openatmos.org) and may exist on package registries. Decide
-      whether to keep `OpenAtmos`, add a qualifier (`OpenAtmos Studio`), or
+- [ ] Check the name. `waveproof` is already used by an unrelated climate
+      project (waveproof.org) and may exist on package registries. Decide
+      whether to keep `WaveProof`, add a qualifier (`WaveProof Studio`), or
       rename before people find it.
 - [ ] Keep `LICENSE` as MIT unless you want copyleft. If you change it,
       do it before the first public commit; relicensing later needs every
@@ -69,7 +69,7 @@ already in the repo; the rest are to do before switching it public.
         Developer ID certificate, and notarize the DMG (`xcrun notarytool
         submit`), or
       - ship unsigned and tell people to right-click > Open once, or run
-        `xattr -d com.apple.quarantine /Applications/OpenAtmos.app`.
+        `xattr -d com.apple.quarantine /Applications/WaveProof.app`.
 - [ ] Build a universal binary (`arm64` + `x86_64`) or state that it is
       Apple-silicon only.
 - [ ] Update the README requirements: it says Xcode 26; the project is
@@ -90,7 +90,7 @@ already in the repo; the rest are to do before switching it public.
       `documentation`) and three milestones (1.1, 1.2, later).
 - [ ] Pin the important issues and create a few `good first issue` entries.
 - [ ] Add the repo link to the README badges:
-      `![CI](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml/badge.svg)`,
+      `![CI](https://github.com/AliDadfar09/WaveProof/actions/workflows/macos-build.yml/badge.svg)`,
       plus license and latest-release badges.
 
 ## 4. Docs worth adding
@@ -137,15 +137,15 @@ git switch main && git pull
 git commit -am "Release 1.0.1"
 
 # 4. Tag the release commit and push it.
-git tag -a v1.0.1 -m "OpenAtmos 1.0.1"
+git tag -a v1.0.1 -m "WaveProof 1.0.1"
 git push origin main v1.0.1
 
 # 5. Build the DMG from the tagged commit.
 ./build.sh && tools/make_dmg.sh
 
 # 6. Create the GitHub release with notes from the changelog.
-gh release create v1.0.1 dist/OpenAtmos.dmg \
-  --title "OpenAtmos 1.0.1" \
+gh release create v1.0.1 dist/WaveProof.dmg \
+  --title "WaveProof 1.0.1" \
   --notes "$(awk '/## \[1.0.1\]/{f=1;next} f&&/## \[/{exit} f' CHANGELOG.md)"
 ```
 
@@ -161,7 +161,7 @@ Keep the `v1.0.0` tag on the remote in sync with the local repo
 - [ ] Announcement post: what it is, a screenshot, the honest-audio angle,
       install instructions.
 - [ ] Optional distribution: a Homebrew cask
-      (`brew install --cask openatmos`), and Sparkle for auto-updates.
+      (`brew install --cask waveproof`), and Sparkle for auto-updates.
 
 ## 7. Suggested order
 

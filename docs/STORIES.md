@@ -1,6 +1,6 @@
 # Stories
 
-The backlog for OpenAtmos, from `docs/BRIEF.md`. One action per story. Every acceptance line starts with how it is checked: `[snap]` snapshot, `[unit]` unit test, `[self]` self-test, `[manual]` a person must try it.
+The backlog for WaveProof, from `docs/BRIEF.md`. One action per story. Every acceptance line starts with how it is checked: `[snap]` snapshot, `[unit]` unit test, `[self]` self-test, `[manual]` a person must try it.
 
 Screens reference snapshot pages: `convert`, `queue`, `presets`, `settings-general`, `settings-appearance`.
 

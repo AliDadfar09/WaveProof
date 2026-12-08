@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Builds OpenAtmos and installs it to ~/Applications/OpenAtmos.app.
-# Build products live in ~/Library/Developer/OpenAtmos, outside the repo
+# Builds WaveProof and installs it to ~/Applications/WaveProof.app.
+# Build products live in ~/Library/Developer/WaveProof, outside the repo
 # (and outside Dropbox or iCloud, which would try to sync them).
 #
 # Usage: ./build.sh            release build, install
@@ -8,7 +8,7 @@
 #        ./build.sh --open     install, then quit the running copy and open the new one
 set -euo pipefail
 here=${0:A:h}
-name="OpenAtmos"
+name="WaveProof"
 scratch="$HOME/Library/Developer/$name/build"
 config=release
 [[ " $* " == *" --debug "* ]] && config=debug
