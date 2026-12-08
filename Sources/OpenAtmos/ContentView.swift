@@ -10,7 +10,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
+            pageHeader
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Room for the floating dock, so the last row never hides under it.
@@ -48,37 +48,39 @@ struct ContentView: View {
 
     // MARK: - Shell
 
-    /// A slim toolbar: brand next to the traffic lights, actions on the right.
-    private var topBar: some View {
-        HStack(spacing: Space.sm) {
-            Spacer()
-                .frame(width: 64)
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 20, height: 20)
-            Text("OpenAtmos")
-                .font(.system(size: 13, weight: .semibold))
-            Text("STUDIO")
-                .font(.system(size: 9, weight: .semibold))
-                .tracking(1.4)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button {
-                model.sidebar = .convert
-                model.wantsAddMedia = true
-            } label: {
-                Label("Add Media", systemImage: "plus")
+    /// The page's own header: where you are, what the page is for, and the
+    /// one action that belongs to it.
+    private var pageHeader: some View {
+        let current = model.sidebar ?? .convert
+        return HStack(alignment: .center, spacing: Space.md) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(current.title)
+                    .font(.system(size: 20, weight: .bold))
+                Text(subtitle(for: current))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .controlSize(.small)
-            .help("Add media files or a folder (⌘O)")
+            Spacer()
+            if current == .convert {
+                Button {
+                    model.wantsAddMedia = true
+                } label: {
+                    Label("Add Media", systemImage: "plus")
+                }
+                .buttonStyle(.borderedProminent)
+                .help("Add media files or a folder (⌘O)")
+            }
         }
-        .padding(.horizontal, Space.lg)
-        .frame(height: 52)
-        .background(.bar)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color(nsColor: .separatorColor))
-                .frame(height: 1)
+        .padding(.horizontal, Space.margin)
+        .padding(.top, Space.md)
+        .padding(.bottom, Space.md)
+    }
+
+    private func subtitle(for page: SidebarPage) -> String {
+        switch page {
+        case .convert: "Add media, pick a format, convert."
+        case .queue: "Every conversion, newest first."
+        case .presets: "Formats and settings you reuse."
         }
     }
 

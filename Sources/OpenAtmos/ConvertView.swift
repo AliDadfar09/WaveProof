@@ -220,42 +220,45 @@ struct SourceDetail: View {
     var body: some View {
         @Bindable var model = model
         if let source {
-            Form {
-                Section("Source") {
-                    LabeledContent("File", value: source.url.lastPathComponent)
-                    LabeledContent("Duration", value: MediaDisplay.duration(source.duration))
-                    LabeledContent("Size", value: MediaDisplay.bytes(source.size))
-                }
-                if let video = source.video {
-                    Section("Video") {
-                        LabeledContent("Codec", value: (video.codecName ?? "unknown").uppercased())
-                        if let width = video.width, let height = video.height {
-                            LabeledContent("Resolution", value: "\(width)×\(height)")
+            VStack(spacing: 0) {
+                header(for: source)
+                Form {
+                    OutputSection(model: model, source: source)
+                    Section("Source") {
+                        LabeledContent("File", value: source.url.lastPathComponent)
+                        LabeledContent("Duration", value: MediaDisplay.duration(source.duration))
+                        LabeledContent("Size", value: MediaDisplay.bytes(source.size))
+                    }
+                    if let video = source.video {
+                        Section("Video") {
+                            LabeledContent("Codec", value: (video.codecName ?? "unknown").uppercased())
+                            if let width = video.width, let height = video.height {
+                                LabeledContent("Resolution", value: "\(width)×\(height)")
+                            }
+                            if let rate = video.avgFrameRate {
+                                LabeledContent("Frame Rate", value: rate)
+                            }
+                            if let fmt = video.pixFmt {
+                                LabeledContent("Pixel Format", value: fmt)
+                            }
                         }
-                        if let rate = video.avgFrameRate {
-                            LabeledContent("Frame Rate", value: rate)
-                        }
-                        if let fmt = video.pixFmt {
-                            LabeledContent("Pixel Format", value: fmt)
+                    }
+                    if let audio = source.audio {
+                        Section("Audio") {
+                            LabeledContent("Codec", value: (audio.codecName ?? "unknown").uppercased())
+                            if let layout = audio.channelLayout {
+                                LabeledContent("Layout", value: layout)
+                            } else if let channels = audio.channels {
+                                LabeledContent("Channels", value: "\(channels)")
+                            }
+                            if let rate = audio.sampleRate {
+                                LabeledContent("Sample Rate", value: "\(rate) Hz")
+                            }
                         }
                     }
                 }
-                if let audio = source.audio {
-                    Section("Audio") {
-                        LabeledContent("Codec", value: (audio.codecName ?? "unknown").uppercased())
-                        if let layout = audio.channelLayout {
-                            LabeledContent("Layout", value: layout)
-                        } else if let channels = audio.channels {
-                            LabeledContent("Channels", value: "\(channels)")
-                        }
-                        if let rate = audio.sampleRate {
-                            LabeledContent("Sample Rate", value: "\(rate) Hz")
-                        }
-                    }
-                }
-                OutputSection(model: model, source: source)
+                .formStyle(.grouped)
             }
-            .formStyle(.grouped)
             .alert(
                 "Conversion Failed",
                 isPresented: Binding(
@@ -276,6 +279,45 @@ struct SourceDetail: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
+
+    /// The file's identity at the top of the inspector.
+    private func header(for source: MediaSummary) -> some View {
+        HStack(spacing: Space.md) {
+            Image(systemName: source.video != nil ? "film" : "waveform")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Palette.accentText)
+                .frame(width: 40, height: 40)
+                .background(
+                    Palette.accent.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: Space.xs) {
+                    Text(source.url.lastPathComponent)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if source.isHDR {
+                        Badge("HDR")
+                    } else if source.isTenBit {
+                        Badge("10-bit")
+                    }
+                    if source.hasAtmos {
+                        Badge("Atmos")
+                    }
+                }
+                Text(source.url.deletingLastPathComponent().path)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Space.lg)
+        .padding(.vertical, Space.md)
+        .overlay(alignment: .bottom) { Divider() }
+    }
 }
 
 /// The format picker and the Convert button for the selected source.
@@ -288,33 +330,6 @@ struct OutputSection: View {
 
     var body: some View {
         Section("Output") {
-            LabeledContent("Save to") {
-                HStack(spacing: Space.sm) {
-                    Text(model.outputDirectory?.path ?? "Next to each source file")
-                        .foregroundStyle(model.outputDirectory == nil ? .secondary : .primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Button("Choose…") { choosingFolder = true }
-                    if model.outputDirectory != nil {
-                        Button("Reset") { model.outputDirectory = nil }
-                    }
-                }
-            }
-            .fileImporter(
-                isPresented: $choosingFolder,
-                allowedContentTypes: [.folder],
-                allowsMultipleSelection: false
-            ) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    model.outputDirectory = url
-                }
-            }
-
-            Toggle("Keep folder structure", isOn: $model.mirrorFolders)
-                .toggleStyle(.checkbox)
-                .disabled(model.outputDirectory == nil)
-                .help("Mirror each source's folder under the destination")
-
             Picker("Format", selection: $model.selectedProfileID) {
                 ForEach(MediaCategory.allCases, id: \.self) { category in
                     let items = model.availableProfiles.filter { $0.category == category }
@@ -420,6 +435,33 @@ struct OutputSection: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            LabeledContent("Save to") {
+                HStack(spacing: Space.sm) {
+                    Text(model.outputDirectory?.path ?? "Next to each source file")
+                        .foregroundStyle(model.outputDirectory == nil ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Button("Choose…") { choosingFolder = true }
+                    if model.outputDirectory != nil {
+                        Button("Reset") { model.outputDirectory = nil }
+                    }
+                }
+            }
+            .fileImporter(
+                isPresented: $choosingFolder,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let url = urls.first {
+                    model.outputDirectory = url
+                }
+            }
+
+            Toggle("Keep folder structure", isOn: $model.mirrorFolders)
+                .toggleStyle(.checkbox)
+                .disabled(model.outputDirectory == nil)
+                .help("Mirror each source's folder under the destination")
 
             Picker("If a file exists", selection: $model.existingPolicy) {
                 ForEach(ExistingPolicy.allCases) { policy in
