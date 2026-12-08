@@ -4,15 +4,17 @@ All notable changes to WaveProof are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-09
 
 ### Changed
 
 - The app, package, CLI, and URL scheme are renamed from OpenAtmos to
   WaveProof, to stay clear of the Dolby Atmos trademark and existing
   OpenAtmos projects. The bundle ID is now `com.waveproof.app`, the CLI is
-  `WaveProof`, and the URL scheme is `waveproof://`. Existing data is moved
-  from `~/Library/Application Support/OpenAtmos/` on first launch.
+  `WaveProof`, and the URL scheme is `waveproof://`. Existing data and
+  preferences are moved from their OpenAtmos locations on first launch.
+- The dock's selection lens now fits the icon and label, and the minimized
+  dock is icon-only.
 
 ## [1.1.0] - 2026-12-08
 

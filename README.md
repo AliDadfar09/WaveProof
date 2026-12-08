@@ -40,6 +40,7 @@ It builds, signs, installs to `~/Applications`, and opens the app. Or download `
 ## Requirements
 
 - macOS 26 or later
+- Apple silicon (the current build is arm64)
 - FFmpeg and FFprobe (`brew install ffmpeg`), auto-detected or set in Settings
 - Xcode 27 or later to build
 
