@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaveProof - honest media conversion for macOS</title>
+<meta name="description" content="A native macOS media converter built on FFmpeg that discloses every transformation and verifies every output.">
+<meta property="og:title" content="WaveProof">
+<meta property="og:description" content="Convert media on your Mac. See every change before it runs, and prove the output after.">
+<meta property="og:image" content="images/social-preview.png">
+<style>
+  :root {
+    --ink: #16161c;
+    --panel: #1d1d25;
+    --line: #2c2c36;
+    --amber: #e0a458;
+    --amber-deep: #b26a00;
+    --text: #f5f5f7;
+    --muted: #a1a1ad;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--amber); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0;
+  }
+  header img { height: 34px; display: block; }
+  nav { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  nav a { color: var(--muted); }
+  .hero { padding: 48px 0 24px; text-align: center; }
+  .hero h1 {
+    font-size: clamp(34px, 6vw, 60px);
+    line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 18px;
+  }
+  .hero h1 span { color: var(--amber); }
+  .hero p.lede {
+    font-size: clamp(17px, 2.4vw, 21px); color: var(--muted);
+    max-width: 640px; margin: 0 auto 30px;
+  }
+  .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .button {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 15px;
+    border: 1px solid var(--line);
+  }
+  .button.primary { background: var(--amber); color: #17110a; border-color: var(--amber); }
+  .button.primary:hover { background: #ecb775; text-decoration: none; }
+  .button.ghost { color: var(--text); }
+  .button.ghost:hover { border-color: var(--muted); text-decoration: none; }
+  .shot {
+    margin: 48px auto 0; border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden; background: var(--panel);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  section { padding: 64px 0 8px; }
+  h2 { font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -0.02em; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 30px; max-width: 620px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card .glyph { color: var(--amber); font-size: 20px; margin-bottom: 12px; }
+  .install { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .install .card { padding: 24px; }
+  code, pre {
+    font: 13.5px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  }
+  pre {
+    background: #101015; border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; color: #ddd;
+  }
+  pre .c { color: #6f6f7c; }
+  .note { color: var(--muted); font-size: 13.5px; }
+  footer {
+    margin-top: 64px; border-top: 1px solid var(--line);
+    padding: 26px 0 40px; color: var(--muted); font-size: 13.5px;
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="/WaveProof/"><img src="images/lockup-dark.png" alt="WaveProof"></a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/AliDadfar09/WaveProof">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Convert media.<br><span>Keep the truth.</span></h1>
+      <p class="lede">
+        A native macOS media converter built on FFmpeg that shows every change
+        before it runs, and proves every output after.
+      </p>
+      <div class="buttons">
+        <a class="button primary" href="https://github.com/AliDadfar09/WaveProof/releases/latest">Download for macOS</a>
+        <a class="button ghost" href="https://github.com/AliDadfar09/WaveProof">View on GitHub</a>
+      </div>
+      <div class="shot">
+        <img src="images/demo.gif" alt="WaveProof: the Convert, Queue and Presets pages">
+      </div>
+    </div>
+
+    <section id="features">
+      <h2>Nothing happens behind your back</h2>
+      <p class="sub">Most converters quietly downmix, resample and strip streams. WaveProof puts the plan on the table first.</p>
+      <div class="cards">
+        <div class="card">
+          <div class="glyph">◉</div>
+          <h3>You see the plan first</h3>
+          <p>Every downmix, resample and Atmos loss is listed before the conversion starts - and a destructive one needs an explicit yes.</p>
+        </div>
+        <div class="card">
+          <div class="glyph">✓</div>
+          <h3>Every output is verified</h3>
+          <p>Each result is re-read with FFprobe and compared with its source. Copied audio streams are proven identical with a SHA-256 stream hash.</p>
+        </div>
+        <div class="card">
+          <div class="glyph">≋</div>
+          <h3>Real Dolby targets</h3>
+          <p>AC-3, E-AC-3 and experimental TrueHD, with EBU R128 loudness measurement and normalization.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <p class="sub">Requires macOS 26 or later on Apple silicon, plus FFmpeg.</p>
+      <div class="install">
+        <div class="card">
+          <h3>Download</h3>
+          <p style="margin-bottom:14px">Grab the DMG, open it, and drag WaveProof to Applications.</p>
+          <a class="button ghost" href="https://github.com/AliDadfar09/WaveProof/releases/latest">Latest release</a>
+        </div>
+        <div class="card">
+          <h3>Build from source</h3>
+          <pre>git clone https://github.com/AliDadfar09/WaveProof.git
+cd WaveProof
+./build.sh --open</pre>
+          <p class="note">Install FFmpeg first: <code>brew install ffmpeg</code></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>MIT licensed. Made for macOS.</span>
+    <span><a href="https://github.com/AliDadfar09/WaveProof">GitHub</a> · <a href="https://github.com/AliDadfar09/WaveProof/releases">Releases</a> · <a href="https://github.com/AliDadfar09/WaveProof/discussions">Discussions</a></span>
+  </footer>
+</div>
+</body>
+</html>

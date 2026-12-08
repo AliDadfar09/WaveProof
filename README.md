@@ -8,7 +8,7 @@ A native macOS media converter built on FFmpeg that discloses every transformati
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/AliDadfar09/WaveProof)](https://github.com/AliDadfar09/WaveProof/releases)
 
-[Download for macOS](https://github.com/AliDadfar09/WaveProof/releases/latest) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) · [Contributing](CONTRIBUTING.md)
+[Download for macOS](https://github.com/AliDadfar09/WaveProof/releases/latest) · [Website](https://aliddadfar09.github.io/WaveProof/) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) · [Contributing](CONTRIBUTING.md)
 
 There is no live web demo: WaveProof is a native Mac app. The GIF above and the screenshots below are the demo, and the latest DMG is the live build.
 
@@ -26,6 +26,19 @@ There is no live web demo: WaveProof is a native Mac app. The GIF above and the 
 - **Agent-ready**: a CLI, an MCP server, and a URL scheme, so scripts and AI agents can drive the app.
 
 ![The Queue](docs/images/queue-light.png)
+
+## How it compares
+
+HandBrake is an excellent general transcoder, and a well-written `ffmpeg` script is hard to beat. WaveProof is deliberately narrower: it is for when you care what happens to the audio and want evidence of the result.
+
+| | WaveProof | HandBrake | An ffmpeg script |
+| --- | --- | --- | --- |
+| The exact plan before converting (downmix, resample, Atmos loss) | Yes | Preset summary | No |
+| Re-probes the output and compares it with the source | Yes | No | No |
+| SHA-256 proof for copied audio streams | Yes | No | No |
+| Dolby targets | AC-3, E-AC-3, TrueHD | AC-3/E-AC-3 passthrough | Whatever you write |
+| Queue, presets, CLI, MCP | All four | Queue | None |
+| Price and license | Free, MIT | Free, GPL | Free |
 
 ## Install
 

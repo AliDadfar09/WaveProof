@@ -4,6 +4,17 @@ All notable changes to WaveProof are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [2.0.1] - 2026-12-09
+
+### Changed
+
+- The app icon is the taller seven-bar waveform.
+
+### Added
+
+- A landing page in `docs/index.html`, launch copy in `docs/LAUNCH.md`, and a
+  TrueHD-to-E-AC-3 guide in `docs/articles/`.
+
 ## [2.0.0] - 2026-12-09
 
 ### Changed
