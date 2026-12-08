@@ -13,6 +13,8 @@ jobs:
     permissions:
       security-events: write
       contents: read
+      # Needed on private repositories so CodeQL can read the workflow run.
+      actions: read
     steps:
       - uses: actions/checkout@v4
 
