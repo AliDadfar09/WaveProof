@@ -177,6 +177,15 @@ final class AppModel {
         }
     }
 
+    /// Removes media from the Convert list. The files on disk are untouched.
+    func removeSources(_ ids: Set<MediaSummary.ID>) {
+        guard !ids.isEmpty else { return }
+        sources.removeAll { ids.contains($0.id) }
+        if let selected = selectedSource, ids.contains(selected) {
+            selectedSource = sources.first?.id
+        }
+    }
+
     // MARK: - Loudness
 
     /// Measured loudness per source id.

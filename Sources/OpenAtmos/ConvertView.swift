@@ -37,9 +37,24 @@ struct ConvertList: View {
             List(model.sources, selection: $model.selectedSource) { source in
                 SourceRow(source: source)
                     .tag(source.id)
+                    .contextMenu {
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([source.url])
+                        }
+                        Divider()
+                        Button("Remove", role: .destructive) {
+                            model.removeSources([source.id])
+                        }
+                        .disabled(model.isConverting)
+                    }
             }
             .scrollContentBackground(.hidden)
             .dockScrollTracking()
+            .onDeleteCommand {
+                if let id = model.selectedSource, !model.isConverting {
+                    model.removeSources([id])
+                }
+            }
             .overlay {
                 if model.sources.isEmpty {
                     ContentUnavailableView {
