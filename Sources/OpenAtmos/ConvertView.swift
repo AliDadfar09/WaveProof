@@ -211,9 +211,15 @@ struct Badge: View {
 struct SourceDetail: View {
     @Environment(AppModel.self) private var model
 
+    /// The selected source, or the first one when nothing is selected (a
+    /// fresh launch, or a selection that went away with its file).
+    private var source: MediaSummary? {
+        model.selectedSourceSummary ?? model.sources.first
+    }
+
     var body: some View {
         @Bindable var model = model
-        if let source = model.sources.first(where: { $0.id == model.selectedSource }) {
+        if let source {
             Form {
                 Section("Source") {
                     LabeledContent("File", value: source.url.lastPathComponent)
@@ -262,8 +268,12 @@ struct SourceDetail: View {
                 Text(model.conversionError ?? "")
             }
         } else {
-            ContentUnavailableView("No Selection", systemImage: "sidebar.right")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ContentUnavailableView {
+                Label("No Media Yet", systemImage: "film.stack")
+            } description: {
+                Text("Add a file and its streams, plan, and output settings appear here.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
