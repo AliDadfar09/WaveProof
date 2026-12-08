@@ -156,6 +156,8 @@ struct ContentView: View {
             Image(systemName: model.isConverting ? "stop.fill" : "play.fill")
                 .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Palette.onSignal)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.bounce, value: model.isConverting)
                 .frame(width: 44, height: 44)
                 .background(Palette.signal, in: Circle())
         }
