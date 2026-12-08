@@ -41,6 +41,32 @@ extension View {
     }
 }
 
+/// A round icon button that lives inside the dock.
+struct DockIconButton: View {
+    let symbol: String
+    let help: String
+    var tint: Color?
+    let action: () -> Void
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(tint ?? .secondary)
+                .frame(width: 44, height: 44)
+                .background {
+                    Circle().fill(.primary.opacity(hovered ? 0.09 : 0))
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .help(help)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovered)
+    }
+}
+
 /// The Liquid Glass navigation capsule: a lens springs between tabs, and a
 /// drag scrubs it across the bar before it snaps to the nearest one.
 struct GlassTabBar: View {
@@ -65,7 +91,7 @@ struct GlassTabBar: View {
                 tabButton(tab)
             }
         }
-        .frame(height: minimized ? 52 : 64)
+        .frame(height: minimized ? 40 : 52)
         .background(alignment: .leading) { lens }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
@@ -74,8 +100,6 @@ struct GlassTabBar: View {
         }
         .contentShape(Capsule())
         .gesture(scrub)
-        .padding(.horizontal, Space.xs)
-        .glassEffect(.regular.interactive(), in: .capsule)
         .animation(.spring(response: 0.34, dampingFraction: 0.76), value: minimized)
     }
 
@@ -85,7 +109,7 @@ struct GlassTabBar: View {
         Capsule()
             .fill(.primary.opacity(drive == nil ? 0.10 : 0.14))
             .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 1))
-            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 40 : 52)
+            .frame(width: max(0, tabWidth - Space.sm), height: minimized ? 32 : 44)
             .scaleEffect(x: stretch, y: lifted ? 1.06 : 1)
             .padding(.leading, lensIndex * tabWidth + Space.xs)
             .opacity(minimized ? 0 : 1)
