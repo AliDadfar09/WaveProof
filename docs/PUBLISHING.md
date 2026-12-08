@@ -23,13 +23,14 @@ already in the repo; the rest are to do before switching it public.
 
 ### Privacy scrub
 
-- [ ] Rewrite the commit author email. Every commit so far is authored
-      `aliahmad1308@Hotmail.com`, which becomes public with the repo. Use
-      GitHub's noreply address `141346902+AliDadfar09@users.noreply.github.com`:
+- [x] Rewrite the commit author email. Every commit was authored with an
+      old personal address, which would have become public with the repo.
+      The history was rewritten to GitHub's noreply address
+      `141346902+AliDadfar09@users.noreply.github.com`:
       ```zsh
       brew install git-filter-repo
       git filter-repo --email-callback \
-        'return email.replace(b"aliahmad1308@Hotmail.com", b"141346902+AliDadfar09@users.noreply.github.com")'
+        'return email.replace(b"<old-email>", b"141346902+AliDadfar09@users.noreply.github.com")'
       git remote add origin https://github.com/AliDadfar09/WaveProof.git
       git push --force origin main
       ```
@@ -37,7 +38,6 @@ already in the repo; the rest are to do before switching it public.
       ```zsh
       git config user.email "141346902+AliDadfar09@users.noreply.github.com"
       ```
-      Force-pushing a private repo is safe; do this *before* making it public.
 - [ ] Scan the history for secrets and personal paths:
       ```zsh
       git log -p | grep -iE "api[_-]?key|secret|token|password" | head
