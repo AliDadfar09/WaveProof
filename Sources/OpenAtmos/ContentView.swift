@@ -10,11 +10,24 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            pageHeader
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // Room for the floating dock, so the last row never hides under it.
                 .padding(.bottom, Space.section * 3)
+        }
+        .navigationTitle(current.title)
+        .navigationSubtitle(subtitle(for: current))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if current == .convert {
+                    Button {
+                        model.wantsAddMedia = true
+                    } label: {
+                        Label("Add Media", systemImage: "plus")
+                    }
+                    .help("Add media files or a folder (⌘O)")
+                }
+            }
         }
         .overlay(alignment: .bottom) {
             dock
@@ -48,33 +61,8 @@ struct ContentView: View {
 
     // MARK: - Shell
 
-    /// The page's own header: where you are, what the page is for, and the
-    /// one action that belongs to it.
-    private var pageHeader: some View {
-        let current = model.sidebar ?? .convert
-        return HStack(alignment: .center, spacing: Space.md) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(current.title)
-                    .font(.system(size: 20, weight: .bold))
-                Text(subtitle(for: current))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if current == .convert {
-                Button {
-                    model.wantsAddMedia = true
-                } label: {
-                    Label("Add Media", systemImage: "plus")
-                }
-                .buttonStyle(.borderedProminent)
-                .help("Add media files or a folder (⌘O)")
-            }
-        }
-        .padding(.horizontal, Space.margin)
-        .padding(.top, Space.md)
-        .padding(.bottom, Space.md)
-    }
+    /// The page the dock is showing.
+    private var current: SidebarPage { model.sidebar ?? .convert }
 
     private func subtitle(for page: SidebarPage) -> String {
         switch page {
@@ -86,7 +74,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var page: some View {
-        switch model.sidebar ?? .convert {
+        switch current {
         case .convert:
             HStack(spacing: 0) {
                 ConvertList()
