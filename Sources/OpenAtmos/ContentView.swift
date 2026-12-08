@@ -90,9 +90,13 @@ struct ContentView: View {
         case .convert:
             HStack(spacing: 0) {
                 ConvertList()
-                Divider()
+                    .frame(minWidth: 260, idealWidth: 300, maxWidth: 340)
+                    .floatingPanel([.top, .bottom, .leading])
+                ConvertStage()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 SourceDetail()
-                    .frame(minWidth: 360, idealWidth: 420, maxWidth: 480)
+                    .frame(minWidth: 340, idealWidth: 380, maxWidth: 420)
+                    .floatingPanel([.top, .bottom, .trailing])
             }
         case .queue:
             HStack(spacing: 0) {

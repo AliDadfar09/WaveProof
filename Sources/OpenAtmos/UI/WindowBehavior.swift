@@ -16,6 +16,33 @@ extension View {
     func fitsContent(max: CGFloat = 640) -> some View {
         modifier(FitsContent(max: max))
     }
+
+    /// The floating panel look of macOS 26: inset, rounded, with a soft
+    /// shadow over the window. Inset only the outer sides, so the content
+    /// keeps its edge against the window.
+    func floatingPanel(_ edges: Edge.Set = .all) -> some View {
+        modifier(FloatingPanel(edges: edges))
+    }
+}
+
+private struct FloatingPanel: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appearsActive) private var appearsActive
+    let edges: Edge.Set
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Space.xl, style: .continuous)
+        // Sampled from the system sidebar on macOS 26.5, in front and behind
+        // another window. Measure your own if the OS changes it.
+        let fill = appearsActive
+            ? Color(light: 0xFAFAFA, dark: 0x1F2124)
+            : Color(light: 0xF7F7F7, dark: 0x2A2C30)
+        content
+            .background(fill, in: shape)
+            .overlay(shape.strokeBorder(.primary.opacity(colorScheme == .dark ? 0.10 : 0.04), lineWidth: 1))
+            .shadow(color: .black.opacity(colorScheme == .dark ? 0.30 : 0.08), radius: 16, y: 4)
+            .padding(edges, Space.sm)
+    }
 }
 
 private struct FitsContent: ViewModifier {

@@ -38,6 +38,7 @@ struct ConvertList: View {
                 SourceRow(source: source)
                     .tag(source.id)
             }
+            .scrollContentBackground(.hidden)
             .dockScrollTracking()
             .overlay {
                 if model.sources.isEmpty {
@@ -92,6 +93,88 @@ struct ConvertList: View {
         if duration > 0 { parts.append(MediaDisplay.duration(duration)) }
         if size > 0 { parts.append(MediaDisplay.bytes(size)) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// The centre stage of the Convert page: the selected media at a glance,
+/// and a drop target for more.
+struct ConvertStage: View {
+    @Environment(AppModel.self) private var model
+
+    private var source: MediaSummary? { model.selectedSourceSummary ?? model.sources.first }
+
+    var body: some View {
+        Group {
+            if let source {
+                VStack(spacing: Space.xxl) {
+                    Spacer()
+                    Image(systemName: source.video != nil ? "film" : "waveform")
+                        .font(.system(size: 64, weight: .ultraLight))
+                        .foregroundStyle(.secondary)
+                    VStack(spacing: Space.xs) {
+                        Text(source.url.lastPathComponent)
+                            .font(.title2.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                        Text(source.url.deletingLastPathComponent().path)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    HStack(spacing: Space.sm) {
+                        if source.isHDR {
+                            Badge("HDR")
+                        } else if source.isTenBit {
+                            Badge("10-bit")
+                        }
+                        if source.hasAtmos { Badge("Atmos") }
+                        if let video = source.video, let w = video.width, let h = video.height {
+                            chip("\(w)×\(h)")
+                        }
+                        if let codec = source.video?.codecName {
+                            chip(codec.uppercased())
+                        }
+                        if let audio = source.audio {
+                            if let layout = audio.channelLayout {
+                                chip(layout)
+                            } else if let channels = audio.channels {
+                                chip("\(channels) ch")
+                            }
+                            if let codec = audio.codecName { chip(codec.uppercased()) }
+                        }
+                        chip(MediaDisplay.duration(source.duration))
+                        chip(MediaDisplay.bytes(source.size))
+                    }
+                    Spacer()
+                    Text("Drop media here to add it")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(Space.section)
+            } else {
+                ContentUnavailableView {
+                    Label("No Media", systemImage: "film.stack")
+                } description: {
+                    Text("Drop files or folders here, or press ⌘O.")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .dropDestination(for: URL.self) { urls, _ in
+            model.addSources(urls)
+            return true
+        }
+    }
+
+    private func chip(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .monospacedDigit()
+            .padding(.horizontal, Space.sm)
+            .padding(.vertical, Space.xs)
+            .background(.quaternary.opacity(0.5), in: Capsule())
     }
 }
 
@@ -258,6 +341,7 @@ struct SourceDetail: View {
                     }
                 }
                 .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
             }
             .alert(
                 "Conversion Failed",
