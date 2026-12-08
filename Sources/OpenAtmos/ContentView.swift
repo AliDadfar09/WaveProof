@@ -113,36 +113,29 @@ struct ContentView: View {
 
     // MARK: - Dock
 
-    /// The transport deck: Liquid Glass navigation and the one Convert
-    /// action, floating at the bottom instead of a sidebar.
+    /// The transport deck: one floating Liquid Glass bar holding the pages,
+    /// the Convert action, and the app's utilities.
     private var dock: some View {
-        GlassEffectContainer(spacing: Space.md) {
-            HStack(spacing: Space.md) {
-                GlassTabBar(
-                    selection: Binding(
-                        get: { model.sidebar ?? .convert },
-                        set: { model.sidebar = $0 }
-                    ),
-                    minimized: DockScroll.shared.minimized
-                )
-                .frame(maxWidth: 420)
-                convertButton
-                dockAction(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
-                dockAction(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
-            }
+        HStack(spacing: Space.xs) {
+            GlassTabBar(
+                selection: Binding(
+                    get: { model.sidebar ?? .convert },
+                    set: { model.sidebar = $0 }
+                ),
+                minimized: DockScroll.shared.minimized
+            )
+            .frame(maxWidth: 340)
+            Rectangle()
+                .fill(Color(nsColor: .separatorColor))
+                .frame(width: 1, height: 28)
+            convertButton
+            DockIconButton(symbol: "gearshape", help: "Settings (⌘,)") { openSettings() }
+            DockIconButton(symbol: "doc.text.magnifyingglass", help: "Show Log") { model.showLog() }
         }
-        .padding(.bottom, Space.lg)
+        .padding(Space.xs)
+        .glassEffect(.regular, in: Capsule())
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
-    }
-
-    private func dockAction(symbol: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.glass)
-        .help(help)
+        .padding(.bottom, Space.lg)
     }
 
     /// The amber transport button: convert, or stop while converting.
@@ -157,12 +150,12 @@ struct ContentView: View {
             }
         } label: {
             Image(systemName: model.isConverting ? "stop.fill" : "play.fill")
-                .font(.system(size: 22, weight: .bold))
+                .font(.system(size: 18, weight: .bold))
                 .foregroundStyle(Palette.onSignal)
-                .frame(width: 64, height: 64)
+                .frame(width: 44, height: 44)
+                .background(Palette.signal, in: Circle())
         }
-        .buttonStyle(.glassProminent)
-        .tint(Palette.signal)
+        .buttonStyle(.plain)
         .disabled(
             !model.isConverting && (model.sources.isEmpty || model.selectedProfile == nil)
         )
