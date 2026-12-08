@@ -182,13 +182,17 @@ struct ConvertStage: View {
 struct DropZoneCard: View {
     let isTargeted: Bool
     let action: () -> Void
+    @State private var hovered = false
+
+    private var highlighted: Bool { isTargeted || hovered }
+    private let shape = RoundedRectangle(cornerRadius: 8)
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Space.md) {
                 Image(systemName: "square.and.arrow.down")
                     .font(.system(size: 22, weight: .light))
-                    .foregroundStyle(isTargeted ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(highlighted ? Palette.accentText : Color.secondary)
                     .frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Drop media here")
@@ -205,16 +209,20 @@ struct DropZoneCard: View {
             }
             .padding(Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+            .background(.quaternary.opacity(highlighted ? 0.4 : 0.25), in: shape)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(
-                        isTargeted ? Color.accentColor : Color.secondary.opacity(0.35),
-                        style: StrokeStyle(lineWidth: 1, dash: [6, 4])
-                    )
+                shape.strokeBorder(
+                    isTargeted ? Color.accentColor
+                        : highlighted ? Palette.accent.opacity(0.7) : Color.secondary.opacity(0.35),
+                    style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: [6, 4])
+                )
             )
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .pointerStyle(.link)
+        .animation(.easeOut(duration: 0.15), value: hovered)
+        .animation(.easeOut(duration: 0.15), value: isTargeted)
         .help("Add media files or a folder (⌘O)")
     }
 }
@@ -481,7 +489,8 @@ struct OutputSection: View {
                             Button("Measure Source Loudness") {
                                 model.measureLoudness(of: source)
                             }
-                            .font(.caption)
+                            .controlSize(.small)
+                            .help("Measure this source's loudness without converting it")
                         }
                     }
                 }
@@ -527,8 +536,12 @@ struct OutputSection: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Button("Choose…") { choosingFolder = true }
+                        .controlSize(.small)
+                        .help("Choose where converted files are saved")
                     if model.outputDirectory != nil {
                         Button("Reset") { model.outputDirectory = nil }
+                            .controlSize(.small)
+                            .help("Save next to each source file")
                     }
                 }
             }
@@ -565,10 +578,15 @@ struct OutputSection: View {
                 presetName = ""
                 savingPreset = true
             }
+            .controlSize(.small)
             .disabled(model.selectedProfile == nil)
+            .help(model.selectedProfile == nil
+                  ? "Pick a format first"
+                  : "Save the current format and settings as a preset")
             .alert("Save Preset", isPresented: $savingPreset) {
                 TextField("Name", text: $presetName)
                 Button("Save") { model.savePreset(named: presetName) }
+                    .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("An existing preset with the same name is replaced.")
@@ -578,6 +596,8 @@ struct OutputSection: View {
                 Button("Show Output in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([lastOutput])
                 }
+                .controlSize(.small)
+                .help("Reveal the last converted file in Finder")
             }
         }
     }

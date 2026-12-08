@@ -78,6 +78,8 @@ struct GeneralSettings: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("Check Again") { check() }
+                    .controlSize(.small)
+                    .help("Look for FFmpeg and FFprobe again")
             }
         }
         Section("Destination") {
@@ -88,8 +90,12 @@ struct GeneralSettings: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Button("Choose…") { choosingFolder = true }
+                        .controlSize(.small)
+                        .help("Choose where converted files are saved")
                     if model.outputDirectory != nil {
                         Button("Reset") { model.outputDirectory = nil }
+                            .controlSize(.small)
+                            .help("Save next to each source file")
                     }
                 }
             }

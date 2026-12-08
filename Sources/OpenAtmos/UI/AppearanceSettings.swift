@@ -134,6 +134,7 @@ private struct AccentSwatch: View {
     let theme: Theme
     let selected: Bool
     let choose: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         Button(action: choose) {
@@ -146,9 +147,20 @@ private struct AccentSwatch: View {
                     }
                 }
                 .overlay(Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 1))
+                .overlay {
+                    if focused {
+                        Circle()
+                            .strokeBorder(Palette.accent, lineWidth: 2)
+                            .padding(-Space.xs)
+                    }
+                }
+                .frame(width: 24, height: 24)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .focusable()
+        .focused($focused)
+        .focusEffectDisabled()
         .help(theme.name)
         .accessibilityLabel(theme.name)
         .accessibilityAddTraits(selected ? .isSelected : [])

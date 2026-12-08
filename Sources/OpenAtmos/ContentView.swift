@@ -434,11 +434,13 @@ struct PresetDetail: View {
                         )
                     }
                     .buttonStyle(.borderedProminent)
+                    .help("Apply this preset's format and settings to the Convert page")
 
                     if let stored = entry.stored {
                         Button("Delete", role: .destructive) {
                             confirmingDelete = true
                         }
+                        .help("Delete this saved preset")
                         .confirmationDialog(
                             "Delete “\(entry.name)”?",
                             isPresented: $confirmingDelete
