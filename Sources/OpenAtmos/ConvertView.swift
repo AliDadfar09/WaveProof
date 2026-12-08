@@ -173,6 +173,8 @@ struct ConvertStage: View {
                     Label("No Media", systemImage: "film.stack")
                 } description: {
                     Text("Drop files or folders here, or press ⌘O.")
+                } actions: {
+                    Button("Add Files…") { model.wantsAddMedia = true }
                 }
             }
         }
@@ -382,6 +384,8 @@ struct SourceDetail: View {
                 Label("No Media Yet", systemImage: "film.stack")
             } description: {
                 Text("Add a file and its streams, plan, and output settings appear here.")
+            } actions: {
+                Button("Add Files…") { model.wantsAddMedia = true }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
