@@ -4,19 +4,35 @@ All notable changes to OpenAtmos are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-08
+
+### Added
+
+- The window toolbar carries the page title, its one-line purpose, and Add
+  Media, so the content starts right below it.
+- Right-click menus and the Delete key work on the media, Queue, and Preset
+  lists, and deleting a job honors the "Ask before deleting jobs" setting.
+- Accent swatches have a keyboard focus ring and a full 24 pt target.
+- Hover states on the drop card, the inspector actions, and the Settings and
+  Preset buttons, with help text on each.
+- A demo GIF, refreshed screenshots, a 1200x630 social preview, and a
+  Troubleshooting section in the README.
 
 ### Changed
 
 - The sidebar is replaced by the Transport Deck: a floating Liquid Glass
   dock for Convert, Queue, and Presets, with the primary Convert action in
   the dock.
-- Each page has its own header with a title and a one-line purpose, and the
-  duplicate custom top bar is gone.
+- The page title and purpose moved from a custom header row into the real
+  window toolbar.
 - The Convert inspector shows the selected file's identity, puts the output
   format and plan first, and keeps the source's stream details below it.
-- New screenshots, README badges, and the publishing checklist in
-  `docs/PUBLISHING.md`.
+- The dock and drop card respect Reduce Motion, and icon-only controls read
+  correctly to VoiceOver.
+- Empty Convert panes all offer the same Add Files action.
+- The contributing guide now covers the CI checks, style, snapshots, and
+  triage. The publishing checklist in `docs/PUBLISHING.md` covers
+  distribution, GitHub settings, and the release procedure.
 
 ## [1.0.0] - 2026-12-07
 
