@@ -1,10 +1,16 @@
 # OpenAtmos
 
-A native macOS media converter built on FFmpeg, for people who care about their audio: every transformation is disclosed, every output is verified, and nothing is silently downmixed, resampled, or stripped.
+![OpenAtmos demo: the Convert, Queue and Presets pages](docs/images/demo.gif)
+
+A native macOS media converter built on FFmpeg that discloses every transformation and verifies every output.
 
 [![macOS build](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml/badge.svg)](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/AliDadfar09/OpenAtmos)](https://github.com/AliDadfar09/OpenAtmos/releases)
+
+[Download for macOS](https://github.com/AliDadfar09/OpenAtmos/releases/latest) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/OpenAtmos/discussions) · [Contributing](CONTRIBUTING.md)
+
+There is no live web demo: OpenAtmos is a native Mac app. The GIF above and the screenshots below are the demo, and the latest DMG is the live build.
 
 ![The Convert page](docs/images/convert-light.png)
 
@@ -21,18 +27,23 @@ A native macOS media converter built on FFmpeg, for people who care about their 
 
 ![The Queue](docs/images/queue-light.png)
 
+## Install
+
+One command, from source:
+
+```zsh
+brew install ffmpeg && git clone https://github.com/AliDadfar09/OpenAtmos.git && cd OpenAtmos && ./build.sh --open
+```
+
+It builds, signs, installs to `~/Applications`, and opens the app. Or download `OpenAtmos.dmg` from the [latest release](https://github.com/AliDadfar09/OpenAtmos/releases/latest), open it, and drag OpenAtmos to Applications.
+
 ## Requirements
 
 - macOS 26 or later
 - FFmpeg and FFprobe (`brew install ffmpeg`), auto-detected or set in Settings
-- Xcode 26 or later to build
+- Xcode 27 or later to build
 
-## Build and run
-
-```zsh
-./build.sh --open          # build, sign, install to ~/Applications, open
-tools/make_dmg.sh         # write dist/OpenAtmos.dmg
-```
+To write a distributable disk image: `tools/make_dmg.sh` (output in `dist/OpenAtmos.dmg`).
 
 ## Tests and checks
 
@@ -80,6 +91,12 @@ tools/                   snapshots, self-test, grid checks, DMG
 - `docs/ICLOUD_SYNC.md` - what a signed build needs for sync
 - `design/DESIGN-SYSTEM.md` - the token rules
 - `CLAUDE.md` - conventions for agents working in this repo
+
+## Troubleshooting
+
+- **"FFmpeg was not found"** - install it with `brew install ffmpeg`, then set the path in Settings > General if it is still not picked up.
+- **"OpenAtmos is damaged" on first launch** - the build is unsigned, so Gatekeeper blocks it. Right-click the app > Open once, or run `xattr -d com.apple.quarantine ~/Applications/OpenAtmos.app`.
+- **Where is my data?** - the database and log live in `~/Library/Application Support/OpenAtmos/` (Help > Show Data Folder opens it).
 
 ## License
 
