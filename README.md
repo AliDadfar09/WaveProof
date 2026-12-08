@@ -8,7 +8,7 @@ A native macOS media converter built on FFmpeg that discloses every transformati
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/AliDadfar09/WaveProof)](https://github.com/AliDadfar09/WaveProof/releases)
 
-[Download for macOS](https://github.com/AliDadfar09/WaveProof/releases/latest) · [Website](https://aliddadfar09.github.io/WaveProof/) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) · [Contributing](CONTRIBUTING.md)
+[Download for macOS](https://github.com/AliDadfar09/WaveProof/releases/latest) · [Website](https://alidadfar09.github.io/WaveProof/) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/AliDadfar09/WaveProof/discussions) · [Contributing](CONTRIBUTING.md)
 
 There is no live web demo: WaveProof is a native Mac app. The GIF above and the screenshots below are the demo, and the latest DMG is the live build.
 
@@ -48,7 +48,13 @@ One command, from source:
 brew install ffmpeg && git clone https://github.com/AliDadfar09/WaveProof.git && cd WaveProof && ./build.sh --open
 ```
 
-It builds, signs, installs to `~/Applications`, and opens the app. Or download `WaveProof.dmg` from the [latest release](https://github.com/AliDadfar09/WaveProof/releases/latest), open it, and drag WaveProof to Applications.
+It builds, signs, installs to `~/Applications`, and opens the app. Or with Homebrew:
+
+```zsh
+brew trust AliDadfar09/waveproof && brew install --cask waveproof
+```
+
+Or download `WaveProof.dmg` from the [latest release](https://github.com/AliDadfar09/WaveProof/releases/latest), open it, and drag WaveProof to Applications.
 
 ## Requirements
 
