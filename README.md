@@ -2,6 +2,10 @@
 
 A native macOS media converter built on FFmpeg, for people who care about their audio: every transformation is disclosed, every output is verified, and nothing is silently downmixed, resampled, or stripped.
 
+[![macOS build](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml/badge.svg)](https://github.com/AliDadfar09/OpenAtmos/actions/workflows/macos-build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/AliDadfar09/OpenAtmos)](https://github.com/AliDadfar09/OpenAtmos/releases)
+
 ![The Convert page](docs/images/convert-light.png)
 
 ## What it does

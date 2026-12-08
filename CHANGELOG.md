@@ -8,8 +8,15 @@ versions follow [Semantic Versioning](https://semver.org).
 
 ### Changed
 
-- The sidebar is replaced by the Transport Deck: a bottom dock for Convert,
-  Queue, and Presets, with the primary Convert action in the dock.
+- The sidebar is replaced by the Transport Deck: a floating Liquid Glass
+  dock for Convert, Queue, and Presets, with the primary Convert action in
+  the dock.
+- Each page has its own header with a title and a one-line purpose, and the
+  duplicate custom top bar is gone.
+- The Convert inspector shows the selected file's identity, puts the output
+  format and plan first, and keeps the source's stream details below it.
+- New screenshots, README badges, and the publishing checklist in
+  `docs/PUBLISHING.md`.
 
 ## [1.0.0] - 2026-12-07
 
