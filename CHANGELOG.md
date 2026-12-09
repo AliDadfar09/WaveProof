@@ -4,6 +4,13 @@ All notable changes to WaveProof are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 versions follow [Semantic Versioning](https://semver.org).
 
+## [2.0.2] - 2026-12-09
+
+### Changed
+
+- The release DMG is a universal binary (arm64 + x86_64), so Intel Macs can
+  run it too. `./build.sh --universal` builds it.
+
 ## [2.0.1] - 2026-12-09
 
 ### Changed

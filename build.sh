@@ -6,12 +6,15 @@
 # Usage: ./build.sh            release build, install
 #        ./build.sh --debug    debug build, install
 #        ./build.sh --open     install, then quit the running copy and open the new one
+#        ./build.sh --universal  arm64 + x86_64 (for a DMG people can run anywhere)
 set -euo pipefail
 here=${0:A:h}
 name="WaveProof"
 scratch="$HOME/Library/Developer/$name/build"
 config=release
+archs=()
 [[ " $* " == *" --debug "* ]] && config=debug
+[[ " $* " == *" --universal "* ]] && archs=(--arch arm64 --arch x86_64)
 
 # Sign with your Apple Development certificate when you have one (Xcode >
 # Settings > Accounts). Otherwise sign ad hoc, which is fine for your own Mac.
@@ -23,7 +26,7 @@ fi
 
 build_log=$(mktemp)
 build_ok=1
-swift build -c "$config" --package-path "$here" --scratch-path "$scratch" > "$build_log" 2>&1 || build_ok=0
+swift build -c "$config" "${archs[@]}" --package-path "$here" --scratch-path "$scratch" > "$build_log" 2>&1 || build_ok=0
 grep -E "error|warning|Build complete" "$build_log" | grep -v "^\[" || true
 rm -f "$build_log"
 [[ "$build_ok" == 1 ]] || { echo "build failed"; exit 1; }
@@ -33,7 +36,7 @@ bin="$scratch/$config/$name"
 stale=$(find "$here/Sources" -name '*.swift' -newer "$bin" | head -1)
 if [[ -n "$stale" ]]; then
   echo "build failed: binary is older than $stale"
-  swift build -c $config --package-path "$here" --scratch-path "$scratch" 2>&1 | grep -E "error" | head -20
+  swift build -c $config "${archs[@]}" --package-path "$here" --scratch-path "$scratch" 2>&1 | grep -E "error" | head -20
   exit 1
 fi
 
